@@ -420,3 +420,17 @@ details.crit ul{padding-left:18px;margin:6px 0}
 .attn{border-top:4px solid var(--ferrugem)}
 .panel>.ph h2,.panel>h2{color:var(--ameixa)}
 @media (max-width:860px){#bnav{background:#FBF8F3;border-top:1px solid var(--line)}#bnav a,#bnav button{color:var(--muted)}#bnav a[aria-current=page]{color:var(--ameixa)}#bnav a[aria-current=page] .ic{color:var(--ferrugem)}}
+/* ===== Fundo branco: sem bege; osso só em detalhes mínimos ===== */
+:root{--osso2:#FFFFFF;--osso3:#EEEBE8;--free:#ECE9E6;--line:rgba(33,23,19,.10);--line2:rgba(33,23,19,.18);--past:repeating-linear-gradient(45deg,#e6e3e0 0 4px,#f1efed 4px 8px);background:#FFFFFF}
+body{background:#F7F6F5}
+#side,#bnav{background:#FFFFFF!important}
+.top{background:rgba(255,255,255,.96)}
+.panel,.kgroup{background:#FFFFFF}
+.stat,.card,.day,.mc,.n7,.nums div,details.mgroup,.cena,#gres,.mod,.chip,.seg,.btn:not(.pri):not(.rust):not(.ok):not(.ghost){background:#FFFFFF}
+.fl input,.fl select,.fl textarea,.filters input,.filters select,.toolbar>select,.toolbar>input,select.st,.gsearch input,.iconbtn,.inlform input,.inlform select,.ctarow input{background:#FFFFFF}
+.kcol,.wkc{background:#F3F2F0}
+.mchip{background:#FFFFFF}
+.obs,.comment{background:#F5F4F2}
+.tag{background:#EEEBE8}
+.selo.soft{background:#F1ECEF;color:var(--ameixa)}
+.mc.out{opacity:.4}
