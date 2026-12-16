@@ -813,3 +813,4 @@ h1{color:var(--cafe);font-weight:700;font-size:1.5rem;letter-spacing:-.02em}
 .alist li.soon .k{color:var(--ferrugem)}
 @media (max-width:860px){.kpi,.kpi+.kpi{padding:12px 12px}.kpi:nth-child(odd){padding-left:0}.kpi b{font-size:1.3rem;white-space:normal}}
 #ver{font-size:.66rem;color:#9C8592;padding:4px 10px 0}
+p.small.late{color:var(--late)}

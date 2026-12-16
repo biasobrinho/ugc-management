@@ -95,7 +95,7 @@ export const BANK=[
 /* ---------- estado ---------- */
 export const COLS=['empresas','contatos','jobs','entregas','receitas','atividades','posts','ideias','briefings','roteiros','ganchos','publicacoes','seguidores','portfolio','modelos','experimentos'];
 const DEF_CFG=()=>({pilares:PILARES_DEF.slice(),fluxo:FLUXO_JOB.slice(),fluxoOff:[],metaSeg:30000,lemb:{entregaDias:1,eventoMin:60,postMin:60,followDias:0,pagDias:1},push:false,aiKey:'',aiModel:'claude-opus-5-5',vistos:[],ultimoBackup:0,janela:[5,22]});
-export const D={cfg:DEF_CFG()};
+export const D={cfg:DEF_CFG(),del:{}};
 for(const c of COLS)D[c]={};
 export const list=c=>Object.values(D[c]);
 export const get=(c,id)=>D[c][id];
@@ -104,14 +104,24 @@ let idb=null,listeners=[];
 export const onChange=f=>listeners.push(f);
 const emit=()=>{for(const f of listeners)try{f()}catch(e){console.error(e)}};
 const LS='ugcm-v2',LS_T='ugcm-v2-t';
-function snapshot(){const o={cfg:D.cfg};for(const c of COLS)o[c]=Object.values(D[c]);return o}
-function loadSnap(o){D.cfg={...DEF_CFG(),...(o.cfg||{})};D.cfg.lemb={...DEF_CFG().lemb,...(o.cfg?.lemb||{})};for(const c of COLS){D[c]={};for(const r of (o[c]||[]))if(r&&r.id)D[c][r.id]=r}migObj()}
-let saveErr=null;
+function snapshot(){const o={cfg:D.cfg,del:D.del};for(const c of COLS)o[c]=Object.values(D[c]);return o}
+function loadSnap(o){D.del={...(o.del||{})};D.cfg={...DEF_CFG(),...(o.cfg||{})};D.cfg.lemb={...DEF_CFG().lemb,...(o.cfg?.lemb||{})};for(const c of COLS){D[c]={};for(const r of (o[c]||[]))if(r&&r.id)D[c][r.id]=r}migObj()}
+let saveErr=null,lastIds=null,afterSave=null;
+/* Marca como apagado (lápide) todo registro que sumiu desde o último salvamento, para a sincronização não ressuscitá-lo em outro aparelho. */
+function tombstones(t){
+  const cur=new Set();for(const c of COLS)for(const id in D[c])cur.add(c+':'+id);
+  if(lastIds)for(const k of lastIds)if(!cur.has(k))D.del[k]=t;
+  for(const k of cur)if(D.del[k])delete D.del[k];
+  for(const k in D.del)if(t-D.del[k]>180*864e5)delete D.del[k];
+  lastIds=cur;
+}
+export const setAfterSave=f=>afterSave=f;
 export function persist(){
-  const t=Date.now(),s=snapshot();let ok=false;
+  const t=Date.now();tombstones(t);const s=snapshot();let ok=false;
   try{localStorage.setItem(LS,JSON.stringify(s));localStorage.setItem(LS_T,String(t));ok=true}catch(e){}
   if(idb){try{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put({t,data:s},'v2');ok=true;tx.onerror=()=>saveErr&&saveErr('Não consegui salvar no armazenamento do aparelho. Faça um backup agora.')}catch(e){}}
   if(!ok&&saveErr)saveErr('Este navegador não está deixando salvar. Exporte um backup para não perder dados.');
+  if(afterSave)try{afterSave()}catch(e){}
   return ok;
 }
 export const setSaveErr=f=>saveErr=f;
@@ -125,8 +135,8 @@ export function save(c,rec,histMsg){
   persist();emit();return rec;
 }
 export function remove(c,id){const r=D[c][id];delete D[c][id];persist();emit();return r}
-export function restore(c,rec){D[c][rec.id]=rec;persist();emit()}
-export function setCfg(p){D.cfg={...D.cfg,...p};persist();emit()}
+export function restore(c,rec){rec.upd=Date.now();D[c][rec.id]=rec;persist();emit()}
+export function setCfg(p){D.cfg={...D.cfg,...p,cfgUpd:Date.now()};persist();emit()}
 export function bulk(fn){fn();persist();emit()}
 
 /* Efeitos colaterais entre áreas (sem duplicar dados) */
@@ -211,6 +221,10 @@ export function importJSON(obj,replace){
   persist();emit();return before;
 }
 export function restoreSnap(s){loadSnap(s);persist();emit()}
+/* Sincronização: dados sem o que é só deste aparelho, e aplicação do resultado da junção */
+export const LOCAL_CFG=['aiKey','push'];
+export function syncSnapshot(){const s=JSON.parse(JSON.stringify(snapshot()));for(const k of LOCAL_CFG)delete s.cfg[k];return s}
+export function applySynced(s){const keep={};for(const k of LOCAL_CFG)keep[k]=D.cfg[k];loadSnap({...s,cfg:{...s.cfg,...keep}});lastIds=null;persist();emit()}
 export function clearAll(){const keepKey=D.cfg.aiKey;loadSnap({cfg:{aiKey:keepKey}});persist();emit()}
 
 /* ---------- consultas compartilhadas ---------- */
