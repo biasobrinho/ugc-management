@@ -7,6 +7,7 @@ import {viewCalendario,viewAbordagem,viewPlanner,changeActions2,ensureModelos} f
 import {viewCriacao,viewBriefing,viewRoteiro,binders,rotSave,rotDirty} from './criacao.js';
 import {viewPerformance,viewPub} from './perf.js';
 import {initSync,onSyncStatus,syncConfigured} from './sync.js';
+import {initRedes} from './redes.js';
 import {viewVisao,viewPortfolio,viewConfig,bindConfig,buscar,abrirResultado,sinoCount,checarPush} from './geral.js';
 
 const NAV=[['visao','Visão geral','home'],['jobs','Jobs e entregas','jobs'],['calendario','Calendário','cal'],['abordagem','Abordagem','crm'],['planner','Planner de conteúdo','plan'],['criacao','Criação e roteiros','pen'],['performance','Performance','chart'],['financeiro','Financeiro','money'],['portfolio','Portfólio e links','link']];
@@ -114,7 +115,7 @@ window.addEventListener('beforeunload',e=>{if(R.route==='roteiro'&&rotDirty()){t
   try{st=await boot()}catch(e){console.error(e);st='Erro ao carregar dados'}
   if(!D.cfg.modelosInit){ensureModelos();persist()}
   $('saveSt').textContent=st;
-  if(syncConfigured()){onSyncStatus(x=>{if(!x.msg)return;const el=$('saveSt');el.textContent=x.msg;el.classList.toggle('bad',!!x.bad)});initSync()}
+  if(syncConfigured()){onSyncStatus(x=>{if(!x.msg)return;const el=$('saveSt');el.textContent=x.msg;el.classList.toggle('bad',!!x.bad)});initSync();initRedes()}
   parseHash();render();
   onChange(()=>{if(R.route==='roteiro'&&rotDirty())return;render()});
   checarPush();setInterval(()=>{checarPush();if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);

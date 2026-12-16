@@ -33,7 +33,7 @@ function editMed(pid,mid){
     if(o.completas!=null&&o.elegiveis!=null&&o.completas>o.elegiveis)return'Visualizações completas não podem passar das elegíveis.';
     const dup=(p.medicoes||[]).find(x=>x.id!==mid&&x.momento===o.momento&&o.momento!=='Personalizado');
     if(dup)return`Já existe uma medição de ${o.momento}. Edite a existente ou use “Personalizado”.`;
-    const rec={...m,...o,id:mid||uid(),registrado:m.registrado||Date.now()};
+    const rec={...m,...o,id:mid||uid(),registrado:m.registrado||Date.now()};if(m.auto)rec.auto=false;
     const meds=mid?p.medicoes.map(x=>x.id===mid?rec:x):[...(p.medicoes||[]),rec];
     save('publicacoes',{...p,medicoes:meds},mid?`Medição ${o.momento} editada`:`Medição ${o.momento} registrada`);toast('Métricas salvas.')},
     onDelete:mid?()=>{save('publicacoes',{...p,medicoes:p.medicoes.filter(x=>x.id!==mid)},'Medição excluída');toast('Medição excluída.')}:null});
