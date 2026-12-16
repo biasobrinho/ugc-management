@@ -7,6 +7,7 @@ import {head,finKPIs,editJob,editEntrega,editReceita} from './jobs.js';
 import {editAtv,editPost,editIdea,editContato,crmKPIs} from './agenda.js';
 import {ai,aiOn} from './ai.js';
 import {syncConfigured,syncUser,syncState,syncNow,login,logout} from './sync.js';
+import {painelRedes,importarRedes} from './redes.js';
 
 const POST_ABERTO=p=>!['Publicado','Cancelado'].includes(p.status);
 const pilares=()=>D.cfg.pilares;
@@ -248,7 +249,7 @@ function salvarGerada(i){const x=geradas[i];if(!x||x.salva)return;if(list('ideia
 /* ================= CONFIGURAÇÕES ================= */
 export function viewConfig(arg){
   const sub=arg||U('cfgSub','dados');
-  const tabs=[['dados','Dados e backup'],['pilares','Pilares'],['fluxo','Fluxo dos jobs'],['lembretes','Lembretes'],['ia','IA'],['geral','Preferências']];
+  const tabs=[['dados','Dados e backup'],['pilares','Pilares'],['fluxo','Fluxo dos jobs'],['lembretes','Lembretes'],['ia','IA'],['redes','Instagram e TikTok'],['geral','Preferências']];
   let b='';
   if(sub==='pilares')b=`<section class="panel"><p>Os pilares aparecem no Planner, no banco de ideias e na Performance. Renomear atualiza os registros que usam o nome antigo.</p><ul class="editlist">${pilares().map((p,i)=>`<li><span>${esc(p)}</span><span><button class="btn sm ghost" data-a="renPilar" data-i="${i}">Renomear</button><button class="btn sm ghost icon" data-a="pilarUp" data-i="${i}" aria-label="Subir">${ic('up',16)}</button><button class="btn sm ghost danger" data-a="delPilar" data-i="${i}">Remover</button></span></li>`).join('')}</ul><form class="inlform" id="addPilar"><input id="novoPilar" placeholder="Novo pilar" aria-label="Novo pilar" maxlength="80"><button class="btn pri">Adicionar</button></form></section>`;
   else if(sub==='fluxo')b=`<section class="panel"><p>Desligue as etapas que você não usa. Cada job também pode ter suas próprias etapas (botão “Etapas deste job” na página do job). Jobs que já estão numa etapa desligada continuam nela.</p><ul class="editlist">${D.cfg.fluxo.map((s,i)=>`<li class="${D.cfg.fluxoOff.includes(s)?'off':''}"><label class="chk"><input type="checkbox" data-a="toggleEtapa" data-v="${esc(s)}"${D.cfg.fluxoOff.includes(s)?'':' checked'}> <span>${i+1}. ${esc(s)}</span></label>${FLUXO_JOB.includes(s)?'':`<button class="btn sm ghost danger" data-a="delEtapa" data-i="${i}">Remover</button>`}</li>`).join('')}</ul><form class="inlform" id="addEtapa"><input id="novaEtapa" placeholder="Nova etapa" aria-label="Nova etapa" maxlength="80"><select id="posEtapa" aria-label="Posição">${D.cfg.fluxo.map((s,i)=>`<option value="${i+1}">depois de ${esc(s)}</option>`).join('')}</select><button class="btn pri">Adicionar</button></form></section>`;
@@ -260,6 +261,7 @@ export function viewConfig(arg){
     <form id="aiForm" class="fgrid"><label class="fl full"><span>Chave da API</span><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(D.cfg.aiKey||'')}"></label><label class="fl"><span>Modelo</span><input id="aiModel" value="${esc(D.cfg.aiModel||'claude-opus-5-5')}"></label><div class="mfoot"><button type="button" class="btn ghost danger" data-a="aiClear">Apagar chave</button><button class="btn pri">Salvar</button></div></form>
     <p class="small muted">Situação: ${aiOn()?'configurada. Use “Testar” para conferir.':'não configurada. Sem chave, “Gerar ideias” usa o banco interno e as análises por IA ficam indisponíveis (as análises calculadas continuam funcionando).'}</p>${aiOn()?'<button class="btn" data-a="aiTest">Testar conexão</button>':''}
     <p class="small muted">Como obter: crie uma conta em console.anthropic.com, gere uma chave em API Keys e cole aqui. Qualquer pessoa com acesso a este aparelho e a este navegador pode usar a chave salva.</p></section>`;
+  else if(sub==='redes')b=painelRedes();
   else if(sub==='geral')b=`<section class="panel"><form id="prefForm" class="fgrid">${formHtml([{k:'ini',l:'Disponibilidade: início do dia (hora)',t:'number',min:0,max:23,step:1},{k:'fim',l:'Disponibilidade: fim do dia (hora)',t:'number',min:1,max:24,step:1},{k:'metaSeg',l:'Meta de seguidores',t:'number',min:1,step:1}],{ini:D.cfg.janela[0],fim:D.cfg.janela[1],metaSeg:D.cfg.metaSeg},'p_')}<div class="mfoot"><button class="btn pri">Salvar</button></div></form><p class="small muted">A janela padrão é das 05h às 22h, no horário de Brasília. É usada no cálculo de horas livres do calendário.</p></section>`;
   else{const tot=COLS.reduce((s,c)=>s+list(c).length,0),exN=COLS.reduce((s,c)=>s+list(c).filter(r=>r.exemplo).length,0),ub=D.cfg.ultimoBackup;
     const sc=syncConfigured(),su=syncUser(),ss=syncState();
@@ -273,7 +275,7 @@ export function viewConfig(arg){
 }
 export function bindConfig(){
   const sf=$('syncForm');if(sf)sf.onsubmit=async e=>{e.preventDefault();const bt=$('syBtn');bt.disabled=true;bt.textContent='Entrando…';
-    try{const em=await login($('syEmail').value.trim(),$('sySenha').value);toast(`Conectado como ${em}. Dados sincronizados.`);rerender()}
+    try{const em=await login($('syEmail').value.trim(),$('sySenha').value);toast(`Conectado como ${em}. Dados sincronizados.`);rerender();importarRedes(true).then(rerender)}
     catch(err){toast(err.message||'Não consegui entrar.');bt.disabled=false;bt.textContent='Entrar e sincronizar'}};
   const ap=$('addPilar');if(ap)ap.onsubmit=e=>{e.preventDefault();const v=$('novoPilar').value.trim();if(!v)return;if(pilares().some(p=>norm(p)===norm(v))){toast('Esse pilar já existe.');return}setCfg({pilares:[...pilares(),v]});toast('Pilar adicionado.')};
   const ae=$('addEtapa');if(ae)ae.onsubmit=e=>{e.preventDefault();const v=$('novaEtapa').value.trim();if(!v)return;if(D.cfg.fluxo.some(s=>norm(s)===norm(v))){toast('Essa etapa já existe.');return}const fl=D.cfg.fluxo.slice();fl.splice(+$('posEtapa').value,0,v);setCfg({fluxo:fl});toast('Etapa adicionada.')};

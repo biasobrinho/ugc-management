@@ -39,7 +39,7 @@ async function call(path,opt={},auth=true){
   if(auth&&sess)h.Authorization='Bearer '+sess.access_token;
   const r=await fetch(SUPABASE_URL.replace(/\/$/,'')+path,{...opt,headers:h});
   let body=null;try{body=await r.json()}catch(e){}
-  if(!r.ok){const e=new Error(body?.msg||body?.error_description||body?.message||('HTTP '+r.status));e.status=r.status;throw e}
+  if(!r.ok){const e=new Error(body?.erro||body?.msg||body?.error_description||body?.message||('HTTP '+r.status));e.status=r.status;throw e}
   return body;
 }
 function keep(b){saveSess({access_token:b.access_token,refresh_token:b.refresh_token,expires_at:Date.now()+(b.expires_in||3600)*1000,email:b.user?.email||sess?.email||'',uid:b.user?.id||sess?.uid})}
@@ -48,6 +48,14 @@ async function fresh(force){
   if(!force&&sess.expires_at-Date.now()>60e3)return;
   try{keep(await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:sess.refresh_token})},false))}
   catch(e){if(e.status>=400&&e.status<500){saveSess(null);status('Sessão expirada: entre de novo em Configurações para sincronizar.',true)}throw e}
+}
+
+/* chamada autenticada para outras partes do app (tabelas e funções do Supabase) */
+export async function supa(path,opt={}){
+  if(!syncConfigured()||!sess)throw new Error('Entre com o login da Bia em Configurações.');
+  await fresh(false);
+  try{return await call(path,opt)}
+  catch(e){if(e.status===401){await fresh(true);return call(path,opt)}throw e}
 }
 
 export async function login(email,senha){

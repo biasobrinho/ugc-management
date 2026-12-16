@@ -1,6 +1,6 @@
 /* Service worker: rede primeiro (sempre a versão mais nova), cache como reserva para abrir sem internet. */
-const CACHE='ugcm-v7';
-const CORE=['./','index.html','css/app.css','js/app.js','js/core.js','js/ui.js','js/nav.js','js/jobs.js','js/agenda.js','js/criacao.js','js/perf.js','js/geral.js','js/ai.js','js/sync.js','js/config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const CACHE='ugcm-v8';
+const CORE=['./','index.html','css/app.css','js/app.js','js/core.js','js/ui.js','js/nav.js','js/jobs.js','js/agenda.js','js/criacao.js','js/perf.js','js/geral.js','js/ai.js','js/sync.js','js/config.js','js/redes.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

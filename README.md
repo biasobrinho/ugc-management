@@ -11,10 +11,16 @@ Plataforma pessoal de gestão da operação UGC da Bia Sobrinho: visão geral, j
 - IA opcional: a chave da API da Anthropic é informada pela usuária em Configurações › IA e fica salva só no aparelho. Sem chave, “Gerar ideias” usa um banco interno de 30 ideias, identificado como tal.
 - Notificações do sistema só funcionam com o app aberto (ou em segundo plano, quando o aparelho permite). Os lembretes sempre aparecem no sino.
 
+## Métricas automáticas (Instagram e TikTok)
+
+- A função `supabase/functions/redes` (Edge Function no Supabase da Bia) conecta as contas pelo login oficial de cada rede, guarda os tokens só no banco e coleta as métricas às 6h e 18h (pg_cron).
+- O app lê as tabelas `redes_midias` e `redes_seguidores` e junta em Performance (`js/redes.js`). Medições manuais têm prioridade.
+- Configuração: `supabase/passo-a-passo-metricas.md`. Teste da função: `deno run -A --no-check supabase/testes/redes.test.ts`.
+
 ## Limitações conhecidas
 
 - Cada aparelho/navegador tem seus próprios dados. Para usar em outro aparelho, exporte e importe o backup.
-- Métricas de Instagram e TikTok são registradas manualmente (não há integração oficial nesta versão).
+- Métricas do TikTok não incluem alcance, salvamentos nem retenção (a API oficial não fornece).
 
 ## Estrutura
 
