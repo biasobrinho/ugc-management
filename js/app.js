@@ -116,5 +116,9 @@ window.addEventListener('beforeunload',e=>{if(R.route==='roteiro'&&rotDirty()){t
   parseHash();render();
   onChange(()=>{if(R.route==='roteiro'&&rotDirty())return;render()});
   checarPush();setInterval(()=>{checarPush();if(!modalOpen()&&!document.activeElement?.matches('input,textarea,select'))render()},60000);
-  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol!=='file:'){
+    const had=!!navigator.serviceWorker.controller;let recarregou=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!recarregou&&!rotDirty()){recarregou=true;location.reload()}});
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{reg.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()})}).catch(()=>{});
+  }
 })();
