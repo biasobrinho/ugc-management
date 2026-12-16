@@ -144,32 +144,33 @@ export function viewJobs(){
   const sub=U('jobsSub','jobs');
   const tabs=`<div class="tabs" role="tablist"><button data-a="setU" data-k="jobsSub" data-v="jobs" aria-selected="${sub==='jobs'}">Jobs</button><button data-a="setU" data-k="jobsSub" data-v="empresas" aria-selected="${sub==='empresas'}">Empresas e clientes</button></div>`;
   if(sub==='empresas')return head('Jobs e entregas','Empresas cadastradas e o histórico de cada relacionamento.',`<button class="btn pri" data-a="newEmpresa">${ic('plus',18)} Nova empresa</button>`)+tabs+viewEmpresas();
-  const f=U('jobsF',{}),mode=U('jobsMode','tabela'),js=filterJobs();
+  const f=U('jobsF',{}),mode=(m=>['quadro','tabela'].includes(m)?m:'quadro')(U('jobsMode','quadro')),js=filterJobs();
   const filt=`<div class="filters">
   <input type="search" placeholder="Buscar job, empresa, produto" value="${esc(f.q||'')}" data-f="jobsF.q" aria-label="Buscar jobs">
   <select data-f="jobsF.emp" aria-label="Empresa"><option value="">Todas as empresas</option>${list('empresas').sort((a,b)=>a.nome.localeCompare(b.nome)).map(e=>`<option value="${e.id}"${f.emp===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select>
   <select data-f="jobsF.st" aria-label="Status"><option value="">Todos os status</option>${stOpts(f.st,D.cfg.fluxo)}</select>
   <select data-f="jobsF.ativo" aria-label="Situação"><option value="">Ativos e concluídos</option><option value="ativos"${f.ativo==='ativos'?' selected':''}>Só ativos</option><option value="concluidos"${f.ativo==='concluidos'?' selected':''}>Só concluídos</option></select>
   <select data-f="jobsF.prazo" aria-label="Prazo"><option value="">Qualquer prazo</option><option value="atrasado"${f.prazo==='atrasado'?' selected':''}>Atrasados</option><option value="7"${f.prazo==='7'?' selected':''}>Próximos 7 dias</option><option value="sem"${f.prazo==='sem'?' selected':''}>Sem prazo</option></select>
-  <label class="inl">De <input type="date" value="${esc(f.de||'')}" data-f="jobsF.de"></label><label class="inl">Até <input type="date" value="${esc(f.ate||'')}" data-f="jobsF.ate"></label>
+  <details class="more"${f.de||f.ate?' open':''}><summary>Período</summary><label class="inl">De <input type="date" value="${esc(f.de||'')}" data-f="jobsF.de"></label><label class="inl">Até <input type="date" value="${esc(f.ate||'')}" data-f="jobsF.ate"></label></details>
   </div>`;
-  const modes=`<div class="seg">${[['tabela','Tabela'],['cards','Cards'],['kanban','Kanban']].map(([v,l])=>`<button data-a="setU" data-k="jobsMode" data-v="${v}" aria-pressed="${mode===v}">${l}</button>`).join('')}</div>`;
+  const modes=`<div class="seg">${[['quadro','Quadro'],['tabela','Lista']].map(([v,l])=>`<button data-a="setU" data-k="jobsMode" data-v="${v}" aria-pressed="${mode===v}">${l}</button>`).join('')}</div>`;
   let body;
   if(!list('jobs').length)body=empty('Nenhum job cadastrado ainda. Cadastre a empresa e o job para acompanhar briefing, produção, entregas e pagamento.',`<button class="btn pri" data-a="newJob">Criar primeiro job</button>`);
   else if(!js.length)body=empty('Nenhum job com esses filtros.','<button class="btn" data-a="clearJobsF">Limpar filtros</button>');
-  else if(mode==='cards')body=`<div class="cards">${js.map(jobCard).join('')}</div>`;
-  else if(mode==='kanban'){
-    const cols=fluxoAtivo().filter(s=>js.some(j=>j.status===s)||['Aguardando briefing','Produção do conteúdo','Aguardando aprovação do conteúdo','Entregue'].includes(s));
-    body=`<div class="kanban">${cols.map(s=>{const cj=js.filter(j=>j.status===s);return`<section class="kcol"><h3>${esc(s)} <span class="muted">${cj.length}</span></h3>${cj.map(jobCard).join('')||'<p class="small muted">—</p>'}</section>`}).join('')}</div><p class="small muted">Colunas vazias do fluxo ficam ocultas. Mude o status pelo seletor de cada card.</p>`;
+  else if(mode==='quadro'){
+    body=`<div class="kanban k6">${FASES.map((fs,i)=>{const cj=js.filter(j=>faseJob(j.status)===fs[0]);return`<section class="kcol f${i+1}"><h3>${esc(fs[0])} <span class="muted">${cj.length}</span></h3>${cj.map(jobCard).join('')||'<p class="empty-col">Nenhum job nesta fase.</p>'}</section>`}).join('')}</div><p class="small muted">Cada fase reúne as etapas do fluxo. Para mudar a etapa, use o seletor do card ou abra o job.</p>`;
   }
   else body=`<div class="scroll"><table class="tbl stack"><thead><tr><th>Empresa · campanha</th><th>Status</th><th>Próximo prazo</th><th>Entregas</th><th>Valor</th></tr></thead><tbody>${js.map(j=>{const p=jobPrazo(j),d=dueInfo(p),es=list('entregas').filter(e=>e.jobId===j.id);return`<tr class="click" data-a="openJob" data-id="${j.id}"><td><b>${esc(empNome(j.empresaId))}</b> · ${esc(j.campanha)}${ex(j)}</td><td>${esc(j.status)}</td><td>${br(p)} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</td><td>${es.filter(e=>e.status==='Entregue').length}/${es.length||j.qtdEntregas||0}</td><td>${money(j.valor)}</td></tr>`}).join('')}</tbody></table></div>`;
   return head('Jobs e entregas',`${list('jobs').filter(jobAtivo).length} jobs ativos · ${list('entregas').filter(entAberta).length} entregas em aberto`,`<button class="btn" data-a="newEmpresa">Nova empresa</button><button class="btn pri" data-a="newJob">${ic('plus',18)} Novo job</button>`)+tabs+`<div class="toolbar">${filt}${modes}</div>`+body;
 }
+/* Fases do quadro: agrupam as etapas do fluxo de trabalho */
+export const FASES=[['Planejamento',['Aguardando briefing','Briefing recebido','Análise do briefing']],['Roteiro',['Criação do roteiro','Roteiro em validação interna','Roteiro enviado para aprovação','Aguardando aprovação do roteiro','Ajustes no roteiro','Roteiro aprovado']],['Produção',['Produção do conteúdo','Edição do conteúdo']],['Aprovação',['Conteúdo enviado para aprovação','Aguardando aprovação do conteúdo','Ajustes solicitados','Conteúdo aprovado']],['Entregue · a receber',['Entregue','NF pendente','NF emitida','Pagamento previsto','Pagamento pendente']],['Concluído',['Pago','Concluído']]];
+export function faseJob(st){const f=FASES.find(x=>x[1].includes(st));if(f)return f[0];const i=D.cfg.fluxo.indexOf(st);if(i<0)return'Planejamento';for(let k=i;k>=0;k--){const g=FASES.find(x=>x[1].includes(D.cfg.fluxo[k]));if(g)return g[0]}return'Planejamento'}
 function jobCard(j){
   const p=jobPrazo(j),d=dueInfo(p),es=list('entregas').filter(e=>e.jobId===j.id);
-  return`<article class="card job" data-a="openJob" data-id="${j.id}" tabindex="0"><span class="selo">Job</span>${ex(j)}<h3>${esc(empNome(j.empresaId))}</h3><p class="ttl">${esc(j.campanha)}</p>
+  return`<article class="card job" data-a="openJob" data-id="${j.id}" tabindex="0">${ex(j)}<h3>${esc(empNome(j.empresaId))}</h3><p class="ttl">${esc(j.campanha)}</p>
   <p class="meta">${es.filter(e=>e.status==='Entregue').length}/${es.length} entregas · ${money(j.valor)}</p>
-  <p class="meta">Prazo ${br(p)} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</p>
+  <p class="meta">${isKey(p)?'Prazo '+br(p):'Sem prazo'} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</p>
   <select class="st" data-a="jobSt" data-id="${j.id}" aria-label="Status do job">${stOpts(j.status,etapasJob(j).includes(j.status)?etapasJob(j):[j.status,...etapasJob(j)])}</select></article>`;
 }
 export function head(t,sub,act=''){return`<div class="vhead"><div><h1>${esc(t)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="vact">${act}</div></div>`}
@@ -252,9 +253,23 @@ export function finKPIs(mk=monthKey(today())){
     mes:sum(rs.filter(r=>r.status==='Pago'&&monthKey(r.dataRecebimento)===mk)),
   };
 }
+function finTopo(k,rs){
+  const kp=(i,v,l,sub,cls='',tip='')=>`<div class="kpi ${cls}"${tip?` title="${esc(tip)}"`:''}><span class="ic">${ic(i,20)}</span><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
+  const kpis=`<div class="kpis">${kp('jobs',money(k.contratada),'Contratado',`${list('jobs').length} job(s) cadastrados`,'','Soma do valor contratado dos jobs')}${kp('money',money(k.recebida),'Recebido',`${money(k.mes)} neste mês`,'ok','Registros com status Pago')}${kp('cal',money(k.pendente),'A receber',`${money(k.aFaturar)} ainda a faturar`,'','Registros não pagos e não cancelados')}${kp('alert',money(k.vencido),'Vencido',k.vencido?'previsão já passou':'nada vencido',k.vencido?'late':'','Previsão de pagamento já passou e não está pago')}</div>`;
+  const ms=[];let m0=monthKey(today());{const[y,m]=m0.split('-').map(Number);m0=`${m===12?y+1:y}-${String(m===12?1:m+1).padStart(2,'0')}`}
+  for(let i=0,mk=m0;i<6;i++){ms.unshift(mk);const[y,m]=mk.split('-').map(Number);mk=`${m===1?y-1:y}-${String(m===1?12:m-1).padStart(2,'0')}`}
+  const dados=ms.map(m=>({m,r:sum(rs.filter(r=>r.status==='Pago'&&monthKey(r.dataRecebimento)===m)),p:sum(rs.filter(r=>finAberto(r)&&monthKey(r.dataPrevista)===m))}));
+  const mx=Math.max(1,...dados.map(d=>Math.max(d.r,d.p)));
+  const curto=v=>v>=1000?`${(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`:v?String(Math.round(v)):'';
+  const chart=dados.some(d=>d.r||d.p)?`<div class="colchart">${dados.map(d=>`<div class="cc" title="${esc(monthLabel(d.m))}: recebido ${money(d.r)} · previsto em aberto ${money(d.p)}"><b>${curto(d.r+d.p)}</b><div class="bx"><i style="height:${(d.r/mx*100).toFixed(1)}%"></i><i class="p" style="height:${(d.p/mx*100).toFixed(1)}%"></i></div></div>`).join('')}</div><div class="cclab">${dados.map(d=>`<span>${monthLabel(d.m).split(' ')[0].slice(0,3)}</span>`).join('')}</div><p class="legend"><i class="sw"></i> recebido <i class="sw p"></i> previsto em aberto</p>`:'<p class="muted">O gráfico aparece quando houver registros com data prevista ou de recebimento.</p>';
+  const nfs=rs.filter(r=>r.nf).length;
+  const resumo=`<ul class="kvl"><li><span>Receita faturada</span><b>${money(k.faturada)}</b></li><li><span>A faturar</span><b>${money(k.aFaturar)}</b></li><li><span>NFs emitidas</span><b>${nfs}</b></li><li><span>Receita do mês</span><b>${money(k.mes)}</b></li></ul>`;
+  return kpis+`<div class="cols2 wide-l"><section class="panel"><div class="ph"><h2>Fluxo mensal</h2><span class="small muted">recebido x previsto, até o próximo mês</span></div>${chart}</section><section class="panel"><div class="ph"><h2>Resumo</h2></div>${resumo}</section></div>`;
+}
 export function viewFinanceiro(){
-  const sub=U('finSub','receber'),k=finKPIs(),rs=list('receitas');
-  const tabs=[['receber','Contas a receber'],['mensal','Visão mensal'],['historico','Histórico'],['empresa','Por empresa'],['tipo','Por tipo de entrega'],['comparar','Comparar meses']];
+  let sub=U('finSub','receber');const k=finKPIs(),rs=list('receitas');
+  const tabs=[['receber','Contas a receber'],['mensal','Mês a mês'],['historico','Histórico'],['empresa','Por empresa'],['tipo','Por tipo de entrega']];
+  if(!tabs.some(t=>t[0]===sub))sub='receber';
   let body='';
   const row=r=>{const s=finStatus(r),d=dueInfo(r.dataPrevista);return`<tr class="click" data-a="editReceita" data-id="${r.id}"><td><b>${esc(empNome(r.empresaId))}</b>${ex(r)}<br><span class="small muted">${esc(get('jobs',r.jobId)?.campanha||'—')}</span></td><td>${money(r.valor)}</td><td>${esc(s)}${s==='Pagamento atrasado'?' '+tag(d.t,'late'):''}</td><td>${br(r.dataPrevista)}</td><td>${esc(r.nf||'—')}</td><td>${br(r.dataRecebimento)}</td></tr>`};
   const table=rows=>rows.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Empresa · job</th><th>Valor</th><th>Status</th><th>Previsto</th><th>NF</th><th>Recebido</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`:empty('Nenhum registro aqui.');
@@ -271,11 +286,8 @@ export function viewFinanceiro(){
   else if(sub==='empresa'){const g={};for(const r of rs.filter(r=>r.status!=='Cancelado')){const n=empNome(r.empresaId);g[n]=g[n]||{c:0,r:0};g[n].c+=+r.valor||0;if(r.status==='Pago')g[n].r+=+r.valor||0}
     const rows=Object.entries(g).sort((a,b)=>b[1].c-a[1].c);body=rows.length?bars(rows.map(([l,v])=>({l,v:v.c})),money)+`<p class="small muted">Barras: valor contratado em registros financeiros não cancelados.</p><div class="scroll"><table class="tbl"><thead><tr><th>Empresa</th><th>Contratado</th><th>Recebido</th></tr></thead><tbody>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td>${money(v.c)}</td><td>${money(v.r)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sem dados financeiros ainda.')}
   else if(sub==='tipo'){const g={};for(const r of rs.filter(r=>r.status!=='Cancelado')){const t=r.tipo||(get('jobs',r.jobId)?.formatos||[]).join(', ')||'Não informado';g[t]=(g[t]||0)+(+r.valor||0)}const rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);body=rows.length?bars(rows.map(([l,v])=>({l,v})),money)+'<p class="small muted">Agrupado pelo campo “Tipo de entrega” do registro financeiro (ou pelos formatos do job, quando vazio).</p>':empty('Sem dados financeiros ainda.')}
-  else if(sub==='comparar'){const ms=[];let mk=monthKey(today());for(let i=0;i<6;i++){ms.unshift(mk);const[y,m]=mk.split('-').map(Number);mk=`${m===1?y-1:y}-${String(m===1?12:m-1).padStart(2,'0')}`}
-    body=bars(ms.map(m=>({l:monthLabel(m),v:sum(rs.filter(r=>r.status==='Pago'&&monthKey(r.dataRecebimento)===m))})),money)+'<p class="small muted">Receita recebida por mês (data do recebimento), últimos 6 meses.</p>'}
   return head('Financeiro','Receitas vinculadas aos jobs. Nenhum valor é digitado em dois lugares.',`<button class="btn" data-a="exportFin">Exportar CSV</button><button class="btn pri" data-a="newReceita">${ic('plus',18)} Registro</button>`)+
-  `<div class="stats">${stat(money(k.contratada),'receita contratada','','Soma do valor contratado dos jobs')}${stat(money(k.faturada),'receita faturada','','Registros com NF emitida, aguardando, previstos, atrasados ou pagos')}${stat(money(k.recebida),'recebida','ok','Registros com status Pago')}${stat(money(k.pendente),'pendente','','Registros não pagos e não cancelados')}${stat(money(k.vencido),'vencida','late','Previsão de pagamento já passou e não está pago')}${stat(money(k.mes),'receita do mês','','Pagos com data de recebimento neste mês')}</div>`+
-  `<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="finSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+(rs.length||sub==='comparar'?body:empty('Nenhum registro financeiro. Ao cadastrar um job com valor contratado, o registro aparece aqui automaticamente.'));
+  finTopo(k,rs)+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="finSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+(rs.length||sub==='comparar'?body:empty('Nenhum registro financeiro. Ao cadastrar um job com valor contratado, o registro aparece aqui automaticamente.'));
 }
 function exportFin(){
   const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;

@@ -207,7 +207,7 @@ Escreva em texto corrido, com as seções: Objetivo × resultado; Gancho; Narrat
 /* ---------- tela ---------- */
 export function viewPerformance(arg){
   const sub=arg==='ia'?'ia':U('pfSub','pubs');if(arg==='ia')setU('pfSub','ia',false);
-  const tabs=[['pubs','Publicações'],['comparar','Comparativo'],['relatorios','Relatórios'],['estrategia','Estratégia e meta'],['ia','Inteligência']];
+  const tabs=[['pubs','Publicações'],['exp','Experimentos'],['comparar','Comparativo'],['relatorios','Relatórios'],['estrategia','Estratégia e meta'],['ia','Inteligência']];
   let body='';
   if(sub==='pubs'){
     const fp=U('pfP',''),q=norm(U('pfQ',''));const ps=list('publicacoes').filter(p=>(!fp||p.pilar===fp)&&(!q||norm(p.nome+' '+p.gancho).includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -216,9 +216,48 @@ export function viewPerformance(arg){
     <div class="filters"><input type="search" placeholder="Buscar publicação ou gancho" value="${esc(U('pfQ',''))}" data-f="pfQ" aria-label="Buscar publicações"><select data-f="pfP" aria-label="Pilar"><option value="">Todos os pilares</option>${pilares().map(x=>`<option${x===fp?' selected':''}>${esc(x)}</option>`).join('')}</select></div>`+
     (ps.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Publicação</th><th>Data</th><th>Pilar · formato</th><th>Medições</th><th>Alcance</th><th>Engajamento</th><th>% assistido</th></tr></thead><tbody>${ps.map(p=>{const m=latest(p),c=calc(p,m);return`<tr class="click" data-a="go" data-r="pub" data-arg="${p.id}"><td><b>${esc(p.nome)}</b>${ex(p)}<br><span class="small muted">${esc(p.plataforma)}</span></td><td>${br(p.date)}</td><td>${esc(p.pilar||'—')} · ${esc(p.formato)}</td><td>${(p.medicoes||[]).length}</td><td>${num(c.alcance)}</td><td>${pct(c.eng)}</td><td>${pct(c.pctA)}</td></tr>`}).join('')}</tbody></table></div>`:empty('Nenhuma publicação cadastrada. Registre o que foi ao ar e as métricas em 24 horas, 7 dias e 30 dias.','<button class="btn pri" data-a="newPub">Cadastrar publicação</button>'));
   }
-  else if(sub==='comparar')body=comparar();else if(sub==='relatorios')body=relatorios();else if(sub==='estrategia')body=estrategia();else body=inteligencia();
-  return head('Performance','Transformar dados de conteúdo em decisões, com cautela.',`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
+  else if(sub==='exp')body=viewExp();else if(sub==='comparar')body=comparar();else if(sub==='relatorios')body=relatorios();else if(sub==='estrategia')body=estrategia();else body=inteligencia();
+  return head('Performance','Transformar dados de conteúdo em decisões, com cautela.',`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+perfKPIs()+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
 }
+/* KPIs do topo: médias da última medição de cada publicação, só com dados registrados */
+function perfKPIs(){
+  const ps=pubsWithData(),cs=ps.map(p=>calc(p,latest(p))),avg=k=>{const v=cs.map(c=>c[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const seg=list('seguidores').filter(s=>isKey(s.data)&&s.total!=null).sort((a,b)=>a.data.localeCompare(b.data)),ult=seg[seg.length-1];
+  const kp=(i,v,l,sub)=>`<div class="kpi"><span class="ic">${ic(i,20)}</span><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
+  const n=ps.length,base=n?`média de ${n} ${n>1?'publicações':'publicação'}`:'sem métricas registradas';
+  return`<div class="kpis">${kp('eye',num(avg('alcance')),'Alcance médio',base)}${kp('heart',pct(avg('eng')),'Engajamento médio',base)}${kp('play',pct(avg('pctA')),'% assistido médio',base)}${kp('users',ult?num(ult.total):'—','Seguidores',ult?`${esc(ult.plataforma||'')} em ${br(ult.data)}`:'registre em Estratégia e meta')}</div>`;
+}
+/* ================= EXPERIMENTOS (ciclos de teste) ================= */
+const EXP_ST=['Hipótese','Em teste','Medindo','Concluído'];
+const EXP_VAR=['Gancho','Formato','Duração','Horário de postagem','Pilar','CTA','Legenda','Capa','Outro'];
+const EXP_MET=[['alcance','Alcance'],['eng','Engajamento (%)'],['pctA','% assistido'],['concl','Taxa de conclusão (%)'],['conv','Conversão em seguidores (%)'],['visit','Visitas ao perfil (%)']];
+function expResult(x){
+  const ps=(x.pubIds||[]).map(id=>get('publicacoes',id)).filter(Boolean),vals=ps.map(p=>calc(p,latest(p))[x.metrica]).filter(v=>v!=null&&isFinite(v));
+  const others=pubsWithData().filter(p=>!(x.pubIds||[]).includes(p.id)).map(p=>calc(p,latest(p))[x.metrica]).filter(v=>v!=null&&isFinite(v));
+  return{n:ps.length,nv:vals.length,med:median(vals),base:median(others),nb:others.length};
+}
+const fmtMet=(k,v)=>v==null?'—':k==='alcance'?num(v):pct(v);
+function expCard(x){
+  const i=EXP_ST.indexOf(x.status),r=expResult(x),ml=(EXP_MET.find(m=>m[0]===x.metrica)||[,'—'])[1];
+  const comp=r.nv&&r.base!=null?(r.nv<3||r.nb<3?'Poucos dados para concluir: compare com cautela.':r.med>r.base?'Acima da mediana das outras publicações.':r.med<r.base?'Abaixo da mediana das outras publicações.':'Igual à mediana das outras publicações.'):'Vincule publicações com métricas para ver o resultado.';
+  return`<article class="card exp" data-a="editExp" data-id="${x.id}" tabindex="0">${ex(x)}<div class="cycle">${EXP_ST.map((s,k)=>`<span class="${k<i?'done':k===i?'on':''}">${s}</span>`).join('')}</div><h3>${esc(x.titulo)}</h3>${x.hipotese?`<p class="obs">${esc(x.hipotese)}</p>`:''}<p class="meta">Muda: ${esc(x.variavel||'—')} · Mede: ${esc(ml)} · ${r.n} publicação(ões)</p><p class="meta"><b>${fmtMet(x.metrica,r.med)}</b> no teste · ${fmtMet(x.metrica,r.base)} nas demais (mediana). ${esc(comp)}</p>${x.aprendizado?`<p class="small"><b>Aprendizado:</b> ${esc(x.aprendizado)}${x.decisao?` · <b>${esc(x.decisao)}</b>`:''}</p>`:''}</article>`;
+}
+function viewExp(){
+  const xs=list('experimentos').sort((a,b)=>EXP_ST.indexOf(a.status)-EXP_ST.indexOf(b.status)||(b.inicio||'').localeCompare(a.inicio||''));
+  const ult=list('experimentos').filter(x=>x.status==='Concluído'&&x.aprendizado).sort((a,b)=>(b.fim||'').localeCompare(a.fim||''))[0];
+  return`<div class="ph"><p class="small muted">Um experimento muda uma coisa só (gancho, formato, horário...) e compara a métrica escolhida com a mediana das suas outras publicações. Ciclo: hipótese, teste, medição e aprendizado.</p><button class="btn pri" data-a="newExp">${ic('plus',18)} Experimento</button></div>`+
+  (ult?`<section class="insight"><b>Último aprendizado registrado</b><p>${esc(ult.aprendizado)}</p><span class="small muted">${esc(ult.titulo)}${ult.fim?' · '+br(ult.fim):''}${ult.decisao?' · '+esc(ult.decisao):''}</span></section>`:'')+
+  (xs.length?`<div class="cards">${xs.map(expCard).join('')}</div>`:empty('Nenhum experimento ainda. Exemplo: testar se ganchos com pergunta aumentam o % assistido nas próximas 3 publicações.','<button class="btn pri" data-a="newExp">Criar experimento</button>'));
+}
+function editExp(id){
+  const x=id?get('experimentos',id):{status:'Hipótese',metrica:'pctA',inicio:today(),pubIds:[]};
+  const pubs=list('publicacoes').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  openForm({title:id?'Editar experimento':'Novo experimento',fields:[{k:'titulo',l:'Nome do teste',req:true,ph:'Ex.: gancho com pergunta'},{k:'hipotese',l:'Hipótese',t:'textarea',rows:2,ph:'Se eu ___, então ___ vai aumentar, porque ___.'},{k:'variavel',l:'O que muda',t:'select',opts:EXP_VAR},{k:'metrica',l:'Métrica que decide',t:'select',opts:EXP_MET,blank:false},{k:'status',l:'Etapa do ciclo',t:'select',opts:EXP_ST,blank:false},{k:'inicio',l:'Início',t:'date'},{k:'fim',l:'Fim',t:'date'},{k:'aprendizado',l:'Aprendizado',t:'textarea',rows:2,hint:'Preencha ao concluir: o que você vai repetir ou evitar.'},{k:'decisao',l:'Decisão',t:'select',opts:['Manter','Ajustar e testar de novo','Descartar']}],
+    data:x,wide:true,extra:`<fieldset class="fl wide"><legend>Publicações do teste</legend>${pubs.length?`<div class="chkgrid">${pubs.map(p=>`<label class="chkl"><input type="checkbox" class="xpub" value="${p.id}"${(x.pubIds||[]).includes(p.id)?' checked':''}> <span>${esc(p.nome)} · ${br(p.date)}</span></label>`).join('')}</div>`:'<p class="small muted">Nenhuma publicação cadastrada ainda. Você pode vincular depois.</p>'}</fieldset>`,
+    onSave:o=>{if(o.fim&&o.inicio&&o.fim<o.inicio)return'A data de fim precisa ser depois do início.';if(o.status==='Concluído'&&!o.aprendizado)return'Ao concluir, registre o aprendizado.';const pubIds=[...document.querySelectorAll('#gform .xpub:checked')].map(i=>i.value);save('experimentos',{...x,...o,pubIds,id:id||uid()});toast('Experimento salvo.')},
+    onDelete:id?()=>{const r=remove('experimentos',id);toast('Experimento excluído.',()=>restore('experimentos',r))}:null});
+}
+Object.assign(A,{newExp:()=>editExp(),editExp:el=>editExp(el.dataset.id)});
 Object.assign(A,{
   newPub:()=>editPub(),editPub:el=>editPub(el.dataset.id),newMed:el=>editMed(el.dataset.id),editMed:el=>editMed(el.dataset.id,el.dataset.m),pubFromPost:el=>pubFromPost(el.dataset.id),
   newSeg:()=>openForm({title:'Registrar seguidores',fields:[{k:'data',l:'Data',t:'date',req:true},{k:'total',l:'Total de seguidores',t:'number',min:0,step:1,req:true},{k:'plataforma',l:'Plataforma',t:'select',opts:['Instagram','TikTok','Soma das plataformas'],blank:false}],data:{data:today(),plataforma:'Instagram'},onSave:o=>{if(o.total<0)return'Número inválido.';if(list('seguidores').some(s=>s.data===o.data&&s.plataforma===o.plataforma))return'Já existe registro nessa data para essa plataforma.';save('seguidores',{...o,id:uid()});toast('Registro salvo.')}}),

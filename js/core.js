@@ -89,7 +89,7 @@ export const BANK=[
 ];
 
 /* ---------- estado ---------- */
-export const COLS=['empresas','contatos','jobs','entregas','receitas','atividades','posts','ideias','briefings','roteiros','ganchos','publicacoes','seguidores','portfolio','modelos'];
+export const COLS=['empresas','contatos','jobs','entregas','receitas','atividades','posts','ideias','briefings','roteiros','ganchos','publicacoes','seguidores','portfolio','modelos','experimentos'];
 const DEF_CFG=()=>({pilares:PILARES_DEF.slice(),fluxo:FLUXO_JOB.slice(),fluxoOff:[],metaSeg:30000,lemb:{entregaDias:1,eventoMin:60,postMin:60,followDias:0,pagDias:1},push:false,aiKey:'',aiModel:'claude-opus-5-5',vistos:[],ultimoBackup:0,janela:[5,22]});
 export const D={cfg:DEF_CFG()};
 for(const c of COLS)D[c]={};
