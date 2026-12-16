@@ -399,3 +399,24 @@ details.crit ul{padding-left:18px;margin:6px 0}
 }
 @media print{#side,.top,#bnav,.vact,.btn{display:none!important}main#view{margin:0;padding:0}}
 .fl>.btn{align-self:flex-start}
+/* ===== Tema claro: fundo osso em tudo, detalhes nas cores da marca ===== */
+#side{background:#FBF8F3;color:var(--cafe);border-right:1px solid var(--line)}
+.brand{border-bottom:1px solid var(--line)}
+.brand b{color:var(--ameixa);font-size:1.15rem}.brand span{color:var(--ferrugem)}.brand em{color:var(--muted)}
+#nav a{color:var(--cafe)}
+#nav a .ic{color:var(--ameixa)}
+#nav a:hover{background:rgba(58,31,45,.06);color:var(--ameixa)}
+#nav a[aria-current=page]{background:var(--ameixa);color:var(--osso)}
+#nav a[aria-current=page] .ic{color:var(--osso)}
+#nav .navcfg{border-top:1px solid var(--line)}
+#saveSt{color:var(--oliva);font-weight:500}#saveSt.bad{color:#8E2F1A}
+.top{background:rgba(242,232,218,.95)}
+.kgroup{border-top:4px solid var(--ameixa)}
+.kgrid .kgroup:nth-child(1){border-top-color:var(--ameixa)}.kgrid .kgroup:nth-child(1) h2{color:var(--ameixa)}
+.kgrid .kgroup:nth-child(2){border-top-color:var(--cafe)}.kgrid .kgroup:nth-child(2) h2{color:var(--cafe)}
+.kgrid .kgroup:nth-child(3){border-top-color:var(--oliva)}.kgrid .kgroup:nth-child(3) h2{color:var(--oliva)}
+.kgrid .kgroup:nth-child(4){border-top-color:var(--ferrugem)}.kgrid .kgroup:nth-child(4) h2{color:var(--ferrugem)}
+.kgroup .stat b{font-size:1.45rem;font-weight:700;white-space:nowrap}
+.attn{border-top:4px solid var(--ferrugem)}
+.panel>.ph h2,.panel>h2{color:var(--ameixa)}
+@media (max-width:860px){#bnav{background:#FBF8F3;border-top:1px solid var(--line)}#bnav a,#bnav button{color:var(--muted)}#bnav a[aria-current=page]{color:var(--ameixa)}#bnav a[aria-current=page] .ic{color:var(--ferrugem)}}
