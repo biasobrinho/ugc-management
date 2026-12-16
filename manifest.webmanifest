@@ -1,9 +1,9 @@
 {
-  "name": "UGCControl · Calendário Bia Sobrinho",
-  "short_name": "UGCControl",
-  "description": "Rotina, entregas para marcas, postagens, ideias e horários livres.",
+  "name": "Bia Sobrinho | UGC Management",
+  "short_name": "UGC Management",
+  "description": "Gestão comercial, de projetos, conteúdo e performance da Bia Sobrinho.",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./#visao",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F2E8DA",
