@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGCControl</title>
+<meta name="claude:search" content="Calendário pessoal de gestão para uma criadora de conteúdo UGC: rotina, entregas para marcas, postagens, banco de ideias e horários livres calculados para gravar e editar. Visões de semana, mês e próximos dias, filtros por tipo e linha do tempo do dia. Visual editorial em osso, ameixa, ferrugem, café e oliva, com Montserrat. Funciona sem login, instala no celular e tem backup em arquivo. Também chamado de planner de creator, agenda de conteúdo ou calendário editorial.">
+<meta name="theme-color" content="#3A1F2D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UGCControl">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--osso:#F2E8DA;--ameixa:#3A1F2D;--ferr:#B8502F;--cafe:#211713;--oliva:#626B4A;
+--bg:light-dark(#F2E8DA,#1b1310);
+--surf:light-dark(#FAF5EC,#261b17);
+--surf2:light-dark(#EADDCB,#30231d);
+--line:light-dark(rgba(33,23,19,.16),rgba(242,232,218,.16));
+--ink:light-dark(#211713,#F2E8DA);
+--muted:light-dark(#5f4c42,#c4b29f);
+--ent:light-dark(#3A1F2D,#8a4d6c);
+--entbg:light-dark(#efe1e3,#342029);
+--atv:light-dark(#211713,#d8c6b1);
+--ok:light-dark(#626B4A,#9aa377);
+--rust:light-dark(#B8502F,#d9714a);
+--free:light-dark(#F2E8DA,#3b2d26);
+--head:#3A1F2D;--headink:#F2E8DA}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.5 Montserrat,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;line-height:1.1}
+h2{font-weight:800;font-size:20px}
+h3{font-weight:700;font-size:16px}
+p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+@media(min-width:1300px){.wrap{padding-inline:24px}}
+
+/* header */
+header{background:var(--head);color:var(--headink);padding-top:env(safe-area-inset-top,0px)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:18px 16px}
+.brand{flex:1 1 220px}
+.brand h1{font-weight:800;font-size:clamp(30px,5vw,44px);letter-spacing:-.01em}
+.brand p{font-weight:500;opacity:.85;font-size:14px;margin-top:4px}
+.when{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.when b{font-weight:800;font-size:18px;text-transform:capitalize}
+.hact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--ameixa);color:var(--osso);border-color:var(--ameixa)}
+:root[data-theme=dark] .btn.pri{background:#5a2f46;border-color:#8a4d6c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{background:#5a2f46;border-color:#8a4d6c}}
+.btn.ok{background:var(--oliva);color:var(--osso);border-color:var(--oliva)}
+.btn.rust{background:var(--ferr);color:var(--osso);border-color:var(--ferr)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:5px 10px;font-size:13px}
+.btn.icon{width:44px;padding:0;font-size:18px}
+header .btn{background:transparent;color:var(--headink);border-color:rgba(242,232,218,.35)}
+header .btn.add{background:var(--osso);color:var(--ameixa);border-color:var(--osso);font-weight:800}
+.nav{display:flex;gap:6px;align-items:center}
+.sync{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#c4b29f;display:inline-block}
+.sync.on i{background:#a7b27f}
+
+/* filters & stats */
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 4px;align-items:center}
+.chip{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surf);padding:6px 14px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ameixa);color:var(--osso);border-color:var(--ameixa)}
+.views{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.views button{border:0;background:var(--surf);min-height:40px;padding:6px 12px;font-weight:600;font-size:14px}
+.views button[aria-pressed=true]{background:var(--cafe);color:var(--osso)}
+:root[data-theme=dark] .views button[aria-pressed=true]{background:var(--osso);color:var(--cafe)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .views button[aria-pressed=true]{background:var(--osso);color:var(--cafe)}}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-block:12px 18px;border-block:1px solid var(--line)}
+.stat{padding:12px 10px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-weight:800;font-size:clamp(24px,3.4vw,34px);line-height:1.1}
+.stat span{font-size:13px;color:var(--muted);font-weight:500}
+.stat.e b{color:var(--ent)}.stat.i b{color:var(--rust)}.stat.f b{color:var(--ok)}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{border-left:0;border-top:1px solid var(--line)}.stat:nth-child(-n+2){border-top:0}.stat:nth-child(even){border-left:1px solid var(--line)}.stat.f{grid-column:1/-1;border-left:0}.views{margin-left:0;width:100%}.views button{flex:1}}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start;padding-bottom:28px}
+.colA,.colB{display:flex;flex-direction:column;gap:22px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ph p{font-size:13px;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* markers */
+.mk{display:inline-block;width:10px;height:10px;flex:none}
+.mk.t{background:var(--ent);clip-path:polygon(50% 0,100% 100%,0 100%);width:12px;height:11px}
+.mk.s{background:var(--atv);border-radius:2px}
+.mk.c{background:var(--ok);border-radius:50%}
+.mk.d{background:var(--rust);transform:rotate(45deg) scale(.85);border-radius:1px}
+.mks{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px;font-weight:600;align-items:center}
+.mks span{display:inline-flex;align-items:center;gap:4px}
+
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 6px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.day .dw{font-size:13px;font-weight:600;color:var(--muted);text-transform:capitalize}
+.day .dn{font-weight:800;font-size:22px;line-height:1}
+.day .fl{font-size:12px;font-weight:600;margin-top:auto;line-height:1.2}
+.day .fl.free{color:var(--ok)}.day .fl.full{color:var(--rust)}
+.day[aria-pressed=true]{border-color:var(--ameixa);box-shadow:inset 0 0 0 2px var(--ameixa)}
+:root[data-theme=dark] .day[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ent)}
+.day.today .dn{color:var(--rust)}
+.day .mks{gap:3px 6px;font-size:12px}
+@media(max-width:560px){.week{gap:3px}.day{padding:6px 3px;min-height:104px;align-items:center;text-align:center}.day .dn{font-size:18px}.day .mks{justify-content:center;flex-direction:column;gap:2px}.day .fl{font-size:11px}}
+
+/* month */
+.mhead,.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mhead div{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding-bottom:4px}
+.mc{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:74px;padding:5px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.mc.out{opacity:.45}
+.mc b{font-weight:700;font-size:14px}
+.mc.today b{color:var(--rust)}
+.mc[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ameixa);border-color:var(--ameixa)}
+.mc .mks{gap:2px 5px;font-size:11px}
+.counts{font-size:13px;font-weight:600;margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px}
+@media(max-width:560px){.mc{min-height:58px;padding:4px 3px}.mc .mks .n{display:none}}
+
+/* list */
+.lgroup{margin-top:14px}
+.lgroup:first-child{margin-top:0}
+.lgroup h3{font-size:14px;text-transform:capitalize;margin-bottom:6px}
+.lrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:44px}
+.lrow .tm{font-weight:600;font-size:13px;width:50px;flex:none;color:var(--muted)}
+.lrow .tt{flex:1}
+.lrow .tg{font-size:12px;color:var(--muted)}
+
+/* timeline */
+.tl{position:relative;height:40px;border-radius:8px;overflow:hidden;background:var(--free);border:1px solid var(--line);display:flex}
+.tl div{height:100%}
+.seg1{background:var(--atv)}.seg2{background:var(--ok)}.seg3{background:var(--ent)}
+.segp{background:repeating-linear-gradient(135deg,var(--surf2) 0 5px,transparent 5px 10px)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:14px}
+.nums div{border-top:2px solid var(--ink);padding-top:6px}
+.nums b{font-weight:800;font-size:24px;display:block;line-height:1.1}
+.nums span{font-size:13px;color:var(--muted)}
+.nums .e{border-color:var(--ent)}.nums .e b{color:var(--ent)}
+.nums .f{border-color:var(--ok)}.nums .f b{color:var(--ok)}
+.wins{display:flex;flex-wrap:wrap;gap:8px}
+.win{border:1px dashed var(--ok);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14px;text-align:left}
+.win small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.win:hover{background:var(--surf2)}
+details.crit{margin-top:12px;font-size:13px;color:var(--muted)}
+details.crit summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+details.crit ul{margin:6px 0 0;padding-left:18px}
+.next7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.n7{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:86px}
+.n7 .dw{font-size:12px;color:var(--muted);font-weight:600;text-transform:capitalize}
+.n7 b{font-weight:800;font-size:15px}
+.n7 .h{font-weight:800;font-size:17px;color:var(--ok);margin-top:auto}
+.n7 .h.full{color:var(--rust)}
+.n7[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ameixa)}
+@media(max-width:700px){.next7{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){.next7{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* day panel */
+.sec{margin-top:18px}
+.sec:first-of-type{margin-top:0}
+.sech{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:8px}
+.sech .n{color:var(--muted);font-weight:600;font-size:13px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.card.ent{border-left:5px solid var(--ent);background:var(--entbg)}
+.card.done{opacity:.72}
+.card .top{display:flex;gap:8px;align-items:flex-start}
+.card .top .mk{margin-top:6px}
+.card .ttl{font-weight:700;font-size:15px;line-height:1.3}
+.card .meta{font-size:13px;color:var(--muted);margin-top:2px}
+.card .obs{font-size:14px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.selo{display:inline-block;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:var(--ent);color:#F2E8DA;padding:3px 8px;border-radius:4px;margin-bottom:6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);margin-left:4px;vertical-align:1px}
+.tag.ex{border-color:var(--rust);color:var(--rust)}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.tag.late{background:var(--rust);color:#F2E8DA;border-color:var(--rust)}
+.nohr{font-size:12px;font-weight:600;color:var(--rust)}
+select.st{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:4px 8px;font-size:14px;font-weight:600;max-width:100%}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:14px;color:var(--muted)}
+.prio{background:var(--ameixa);color:var(--osso);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.prio .k{font-size:13px;font-weight:600;opacity:.85}
+.prio b{font-weight:800;font-size:clamp(19px,2.4vw,24px);line-height:1.2}
+.prio .btn{align-self:flex-start;background:var(--osso);color:var(--ameixa);border-color:var(--osso);margin-top:6px}
+.idea .scenes{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.idea .scenes li{padding:6px 0;border-top:1px solid var(--line)}
+.idea .scenes li b{font-weight:700;color:var(--rust)}
+.idea dl{margin:8px 0 0;font-size:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.idea dt{font-weight:700;font-size:13px}
+.idea dd{margin:0}
+.idea .hook{font-weight:600;font-size:15px;margin-top:6px}
+.idea.sel{border-color:var(--rust);box-shadow:inset 0 0 0 1px var(--rust)}
+.gen{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.gen select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:6px 10px;font-size:16px;flex:1 1 180px}
+.src{font-size:12px;color:var(--muted);margin-bottom:10px}
+
+.nudge{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border:1px solid var(--rust);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px;font-weight:600}
+.nudge[hidden]{display:none}
+footer{border-top:1px solid var(--line);padding-block:18px 32px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(33,23,19,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.ov[hidden]{display:none}
+.mod{background:var(--surf);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:640px){.ov{align-items:center;padding:20px}.mod{border-radius:14px;padding:22px}}
+.mod h2{margin-bottom:12px}
+.kinds{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+label input,label select,label textarea{font-size:16px;font-weight:500;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;width:100%}
+label textarea{min-height:76px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);font-weight:500}
+.err{color:var(--rust);font-size:14px;font-weight:600;margin-top:8px;min-height:1em}
+.mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cafe);color:var(--osso);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;z-index:60;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.toast button{white-space:nowrap;flex:none;background:none;border:1px solid rgba(242,232,218,.4);color:var(--osso);border-radius:6px;min-height:34px;padding:4px 10px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.card,.day,.mc{transition:box-shadow .15s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div class="brand">
+      <h1>UGCControl</h1>
+      <p>Calendário Bia Sobrinho · rotina, conteúdo e entregas UGC</p>
+    </div>
+    <div class="when"><span id="monthYear">Mês</span><b id="selLabel">Data</b></div>
+    <div class="hact">
+      <div class="nav">
+        <button class="btn icon" id="prev" aria-label="Período anterior">‹</button>
+        <button class="btn" id="todayBtn">Hoje</button>
+        <button class="btn icon" id="next" aria-label="Próximo período">›</button>
+      </div>
+      <button class="btn add" id="addBtn">+ Novo item</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="bar" role="group" aria-label="Filtros">
+    <button class="chip" data-f="tudo">Tudo</button>
+    <button class="chip" data-f="atv">Atividades do dia</button>
+    <button class="chip" data-f="post">Postagens do dia</button>
+    <button class="chip" data-f="idea">Ideias do dia</button>
+    <button class="chip" data-f="ent">Entregas de conteúdo</button>
+    <div class="views" role="group" aria-label="Visualização">
+      <button data-v="semana">Semana</button>
+      <button data-v="mes">Mês</button>
+      <button data-v="lista">Próximos dias</button>
+    </div>
+  </div>
+
+  <div class="nudge" id="nudge" hidden><span id="nudgeTxt"></span><button class="btn sm rust" id="nudgeBtn">Fazer backup agora</button></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="grid">
+    <div class="colA">
+      <section class="panel" id="calPanel" aria-label="Calendário"></section>
+      <section class="panel" id="freePanel" aria-label="Horários livres"></section>
+      <section class="panel" id="n7Panel" aria-label="Próximos 7 dias"></section>
+    </div>
+    <div class="colB">
+      <div id="prioBox"></div>
+      <section class="panel" id="dayPanel" aria-label="Painel do dia"></section>
+      <section class="panel" id="ideaPanel" aria-label="Ideias de conteúdo"></section>
+    </div>
+  </div>
+
+  <footer>
+    <span>Seus dados ficam salvos neste aplicativo, neste aparelho. Não há sincronização automática com agendas externas. Horários no fuso de Brasília.</span>
+    <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sync" id="sync"><i></i><span>Carregando…</span></span><button class="btn sm" id="bkBtn">Backup dos dados</button><button class="btn sm ghost" id="instBtn" hidden>Instalar no celular</button><span id="exBtns"></span></span>
+  </footer>
+</main>
+
+<div class="ov" id="ov" hidden><div class="mod" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="mod"></div></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>Desfazer</button></div>
+
+<script>
+{
+/* ---------- constantes ---------- */
+const TZ='America/Sao_Paulo';
+const W0=5*60,W1=22*60;
+const ATV_T=['Reunião','Mentoria','Gravação','Evento','Pessoal','Outro'];
+const ENT_F=['Reels','TikTok','Stories','Vídeo','Fotos','Outro'];
+const ENT_S=[['briefing','Briefing recebido'],['producao','Em produção'],['aprovacao','Aguardando aprovação'],['ajustes','Ajustes solicitados'],['aprovado','Aprovado'],['entregue','Entregue']];
+const POST_P=['Instagram','TikTok','Instagram e TikTok'];
+const POST_F=['Reels','Carrossel','Stories','Vídeo'];
+const POST_S=['Ideia','Roteirizado','Gravado','Editado','Agendado','Postado'];
+const PILARES=['Beleza e cuidados','Casa e lifestyle','Alimentação e consumo','Bastidores de UGC','Posicionamento, marketing e Creator Economy'];
+const UNIV=['Mercado UGC e oportunidades para criadores','Criação de vídeos, storytelling e retenção','Neuromarketing e comportamento do consumidor','Marketing digital e branding','Mercado financeiro, dinheiro e carreira','Marca pessoal e posicionamento','Beleza e autocuidado','Casa, lifestyle e consumo'];
+const DW=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const DWS=['seg','ter','qua','qui','sex','sáb','dom'];
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const LS='calendario-bia-v1',LS_BK='ugccontrol-ultimo-backup';
+
+/* ---------- banco interno de ideias ---------- */
+const BANK=[
+{u:1,titulo:'Por que as pessoas pulam seu vídeo nos primeiros segundos',gancho:'Você não precisa começar seu vídeo mostrando o produto. Aliás, talvez esse seja o motivo de as pessoas pularem seu conteúdo.',formato:'Reels',pilar:3,angulo:'Gravar a mesma publi de dois jeitos: começando pelo produto e começando por uma situação que todo mundo reconhece. Comentar a diferença como quem conta pra amiga, sem cara de aula.',cenas:['Olhando pra câmera, produto escondido atrás das costas, falando o gancho.','Versão A: produto na cara logo no primeiro segundo. Corte seco: “e aí, ficou?”','Versão B: começa com “sabe quando você acorda e o cabelo decidiu sozinho?” e o produto só entra como solução.','Mostrar lado a lado onde o produto aparece em cada versão e por que a B segura mais.','“Comenta A ou B: qual você assistiria até o fim?”'],cta:'Comenta A ou B.',objetivo:'Autoridade em UGC para marcas e outros creators.',meta:'Conteúdo comparativo gera comentário e salvamento, os sinais que levam o vídeo pra fora da sua bolha e trazem quem quer aprender a gravar melhor.'},
+{u:2,titulo:'Ninguém compra um sérum',gancho:'Ninguém compra um sérum. A pessoa compra a paz de não ver aquela espinha no dia do casamento da prima.',formato:'Carrossel',pilar:4,angulo:'Traduzir o conceito de dor e ganho do comportamento do consumidor em exemplos de beleza, casa e mercado. Fechar mostrando como isso muda um roteiro de publi.',cenas:['Capa: o gancho em letra grande.','Exemplo do sérum: o produto versus a situação que ele resolve.','Mesmo raciocínio com um organizador de geladeira: ninguém quer pote, quer abrir a geladeira sem passar raiva.','Virada: é por isso que briefing bom fala de situação, não só de ativo.','Prova: uma frase de briefing reescrita antes e depois.','“Salva pra usar no seu próximo roteiro.”'],cta:'Salva pra usar no próximo roteiro.',objetivo:'Mostrar a visão de Administração aplicada a conteúdo.',meta:'Carrossel educativo é salvo e compartilhado em DM, o que atrai seguidores que voltam pelo raciocínio, não só pelo produto.'},
+{u:0,titulo:'O que entra no preço de um UGC',gancho:'Se você cobra só pelo vídeo, você está esquecendo de cobrar pelo resto.',formato:'Reels',pilar:3,angulo:'Sem citar valores de mercado: listar o que compõe o preço (roteiro, gravação, edição, revisões, prazo, direito de uso de imagem) como quem abre a planilha pra amiga.',cenas:['Gancho com uma notinha fiscal imaginária na mão.','Ir “itemizando” na tela: roteiro, gravação, edição.','Virada: “e o direito de uso? e a terceira rodada de ajustes?”','Mostrar como isso aparece numa proposta organizada.','“Quer o modelo de checklist? Comenta CHECKLIST.”'],cta:'Comenta CHECKLIST.',objetivo:'Posicionar a Bia como creator que entende negócio.',meta:'Tema de dinheiro e carreira tem alto compartilhamento entre creators iniciantes, um público grande e fiel para chegar aos 30 mil.'},
+{u:5,titulo:'Seu feed é um currículo que ninguém pediu pra ler',gancho:'Seu feed é um currículo. O problema é que ninguém pediu pra ler, então ele precisa convencer em três segundos.',formato:'Carrossel',pilar:4,angulo:'Levar um aprendizado do TCC sobre marca pessoal para uma linguagem de conversa: o que uma marca enxerga quando abre o perfil de um creator.',cenas:['Capa: a frase do gancho.','O que a marca olha primeiro: bio, destaques, três últimos vídeos.','Erro comum: feed bonito que não diz o que você resolve.','Virada: posicionamento é escolher o que você não vai ser.','Prova: “o que mudei no meu perfil quando entendi isso”.','“Me conta na legenda: o que seu perfil promete?”'],cta:'Conta o que seu perfil promete.',objetivo:'Conectar o TCC à autoridade em marca pessoal.',meta:'Conteúdo de posicionamento atrai creators e profissionais de marketing, público com interesse em seguir pra acompanhar a série.'},
+{u:6,titulo:'Skincare de quem acorda atrasada',gancho:'Se a sua rotina de skincare tem nove passos, ela não é rotina. É projeto.',formato:'Reels',pilar:0,angulo:'Rotina real e enxuta, gravada no tempo de verdade, com humor sobre a pressa. Produtos aparecem como parte da manhã, não como vitrine.',cenas:['Despertador tocando, cara de “de novo não”.','Três passos com cronômetro na tela.','Virada: “o passo mais importante é o que você consegue repetir amanhã”.','Pele pronta + café na mão, saindo de casa.','“Qual passo você nunca pula?”'],cta:'Qual passo você nunca pula?',objetivo:'Fortalecer o território principal: beleza e cuidados.',meta:'Beleza é o pilar com maior potencial de descoberta; formato rotina rende replays e seguidores do nicho que as marcas procuram.'},
+{u:7,titulo:'A gaveta que entrega quem você é',gancho:'Me mostra sua gaveta da cozinha que eu te digo como está sua vida.',formato:'Reels',pilar:1,angulo:'Humor de observação sobre a famosa gaveta da bagunça, virando organização possível sem cara de casa de revista.',cenas:['Abrindo a gaveta devagar, suspense.','Inventário: elástico, pilha que não funciona, chave de quê?','Virada: organizar por “o que eu uso toda semana”.','Antes e depois realista, nada de revista.','“Marca aquela amiga que tem essa gaveta.”'],cta:'Marca a amiga da gaveta.',objetivo:'Identificação no pilar casa e lifestyle.',meta:'Marcações trazem perfis novos de forma orgânica; humor do cotidiano é o tipo de conteúdo que vira seguidor.'},
+{u:2,titulo:'Mercado com fome é sabotagem',gancho:'Ir ao mercado com fome não é falta de planejamento. É o mercado jogando contra você.',formato:'Reels',pilar:2,angulo:'Passear pelos corredores apontando decisões de layout que influenciam a compra (altura das prateleiras, itens no caixa), explicando com leveza.',cenas:['Entrando no mercado, olhar desconfiado.','Prateleira na altura dos olhos: “aqui mora o que eles querem que você leve”.','Caixa: o chocolate que você não planejou.','Virada: “sabendo disso, o carrinho é seu”.','“Salva pra lembrar na próxima compra.”'],cta:'Salva pra próxima compra.',objetivo:'Autoridade em comportamento do consumidor.',meta:'Tema de curiosidade com aplicação prática gera compartilhamento fora do nicho, ampliando alcance para novos seguidores.'},
+{u:4,titulo:'Creator também precisa de fluxo de caixa',gancho:'Recebi de três marcas no mesmo mês e, dois meses depois, cadê? Administração explica.',formato:'Carrossel',pilar:4,angulo:'Explicar fluxo de caixa com a realidade irregular de quem vive de publi, sem números inventados: separar recebido, a receber e comprometido.',cenas:['Capa: o gancho.','O problema: receita que vem em ondas.','Três colunas simples: recebido, a receber, comprometido.','Virada: o mês bom paga o mês fraco, se você deixar.','Prova: como eu organizo isso no meu calendário de entregas.','“Quer o modelo? Comenta CAIXA.”'],cta:'Comenta CAIXA.',objetivo:'Unir Administração e carreira de creator.',meta:'Conteúdo de dinheiro tem alto salvamento e traz um público que segue por utilidade contínua.'},
+{u:3,titulo:'Publi que parece conversa x publi que parece comercial',gancho:'Tem publi que você assiste até o fim e nem percebe. E tem publi que você já sabe que é publi no primeiro “oi, gente”.',formato:'Reels',pilar:3,angulo:'Mostrar os sinais que fazem uma publi parecer comercial (tom, enquadramento, roteiro decorado) e como transformar briefing em conversa.',cenas:['“Oi, geeente” exagerado, corte.','Lista rápida dos sinais de comercial.','Virada: “o produto entra na conversa, não a conversa no produto”.','Trecho curto de uma entrega real em que isso acontece.','“Me segue pra ver mais bastidor de briefing.”'],cta:'Segue pra mais bastidores.',objetivo:'Reforçar a promessa: briefing em conversa, não em publi.',meta:'Conteúdo que explica o próprio diferencial converte visita em seguidor e em contato de marca.'},
+{u:0,titulo:'Um dia de entrega UGC sem filtro',gancho:'Spoiler: a maior parte do trabalho não aparece no vídeo.',formato:'Stories',pilar:3,angulo:'Sequência de stories do dia real: leitura do briefing, roteiro, gravação, refação, envio. Enquete no meio pra puxar interação.',cenas:['Briefing aberto no notebook: “bora ler junto”.','Roteiro rabiscado, mostrando a situação escolhida.','Gravação com o erro que virou take bom.','Enquete: “você acha que gravei quantas vezes?”','Envio e alívio: “agora é aguardar aprovação”.'],cta:'Responde a enquete.',objetivo:'Proximidade e bastidor profissional.',meta:'Stories mantém quem já segue engajado; engajamento alto ajuda Reels a serem entregues a mais gente.'},
+{u:6,titulo:'O que eu falaria pra amiga, não pra marca',gancho:'Se minha amiga me perguntasse desse produto, eu não ia falar “textura sensorial”.',formato:'Reels',pilar:0,angulo:'Resenha em linguagem de amiga: o que funcionou, pra quem serve e pra quem não serve. Honestidade como diferencial.',cenas:['Gancho segurando o produto, cara de “sério?”.','Uso real no rosto ou cabelo, sem filtro.','O que eu gostei, em uma frase.','Pra quem não serve, sem medo.','“Quer que eu teste qual próximo?”'],cta:'Sugere o próximo teste.',objetivo:'Credibilidade no pilar beleza.',meta:'Resenha honesta cria confiança, e confiança é o que faz alguém seguir esperando a próxima opinião.'},
+{u:7,titulo:'Comprinhas que pareciam ótima ideia',gancho:'Toda casa tem um objeto que foi comprado num momento de otimismo.',formato:'Stories',pilar:1,angulo:'Tour bem-humorado por compras de casa que não deram certo e o que aprendi sobre consumo consciente.',cenas:['Close no objeto encostado.','“Quando comprei, eu ia mudar de vida.”','Mais dois objetos, cada um com uma legenda curta.','Virada: a pergunta que faço antes de comprar hoje.','Caixa de perguntas: “qual o seu?”'],cta:'Manda o seu na caixinha.',objetivo:'Identificação e conversa com a audiência.',meta:'Respostas na caixinha viram pauta de próximos conteúdos e fortalecem a relação com quem já segue.'},
+{u:0,titulo:'Como eu leio um briefing antes de gravar',gancho:'Briefing não é lista de tarefas. É um pedido de ajuda escrito em linguagem de marca.',formato:'Reels',pilar:3,angulo:'Mostrar o briefing (sem dados da marca) e as três perguntas que a Bia faz antes de gravar: pra quem é, qual situação dói e o que a pessoa precisa sentir no final.',cenas:['Briefing impresso na mesa, caneta na boca, cara de detetive.','Primeira pergunta: pra quem é isso de verdade?','Segunda: em que momento do dia essa pessoa lembra do problema?','Virada: “quando acho a situação, o roteiro se escreve sozinho”.','“Salva e usa no seu próximo briefing.”'],cta:'Salva pro próximo briefing.',objetivo:'Mostrar método e visão estratégica.',meta:'Conteúdo de processo é salvo por creators e visto por marcas: os dois públicos que fazem o perfil crescer com qualidade.'},
+{u:0,titulo:'Se eu fosse a marca, olharia isso no seu perfil',gancho:'Fiz o exercício de abrir meu próprio perfil como se eu fosse uma marca. Doeu um pouquinho.',formato:'Carrossel',pilar:3,angulo:'Autoanálise honesta do próprio perfil com olhar de contratante: o que convence, o que confunde e o que mudou depois.',cenas:['Capa: o gancho com print borrado do perfil.','O que ficou claro em três segundos.','O que confundiu: destaques demais, bio genérica.','Virada: perfil de creator é vitrine de solução, não de estética.','Prova: antes e depois da bio.','“Quer que eu analise o seu? Comenta PERFIL.”'],cta:'Comenta PERFIL.',objetivo:'Autoridade em posicionamento para creators.',meta:'Pedidos de análise nos comentários aumentam o alcance e trazem seguidores que querem ver a próxima análise.'},
+{u:1,titulo:'Três ganchos para o mesmo produto',gancho:'Mesmo produto, mesma luz, mesma roupa. Só muda a primeira frase. Qual te segura?',formato:'Reels',pilar:3,angulo:'Gravar três aberturas diferentes para um mesmo item da rotina (pergunta, confissão, situação) e pedir para o público votar.',cenas:['Gancho com o produto parado na bancada.','Abertura 1: pergunta direta.','Abertura 2: confissão engraçada.','Abertura 3: situação que todo mundo já viveu.','“Vota nos comentários: 1, 2 ou 3?”'],cta:'Vota 1, 2 ou 3.',objetivo:'Ensinar retenção com prática.',meta:'Votação nos comentários é sinal forte de engajamento e leva o vídeo para quem ainda não segue.'},
+{u:1,titulo:'Storytelling em 30 segundos com um batom',gancho:'Esse batom já foi a uma entrevista de emprego, a um término e a um casamento. Deixa eu contar.',formato:'Reels',pilar:0,angulo:'Usar um objeto de beleza como fio da história, mostrando como narrativa prende mais que lista de benefícios.',cenas:['Close no batom, voz em off com o gancho.','Cena 1: entrevista, nervosismo.','Cena 2: término, batom no retrovisor.','Virada: “o produto nunca foi o protagonista, eu fui”.','“Qual objeto contaria sua história?”'],cta:'Conta qual objeto seria o seu.',objetivo:'Mostrar domínio de storytelling aplicado a beleza.',meta:'História pessoal gera conexão e compartilhamento, o caminho mais natural pra virar seguidor.'},
+{u:2,titulo:'Por que o pacote grande parece sempre vantagem',gancho:'Você não comprou o pacote família porque precisava. Comprou porque o pequeno pareceu caro do lado dele.',formato:'Reels',pilar:2,angulo:'Explicar o efeito de comparação de preço na gôndola com exemplos de mercado, em tom de amiga que entrega o truque.',cenas:['Segurando dois tamanhos do mesmo produto.','“Repara que o do meio existe pra você escolher o grande.”','Exemplo com café ou biscoito.','Virada: conta simples do preço por grama na calculadora do celular.','“Marca quem sempre leva o maior.”'],cta:'Marca quem sempre leva o maior.',objetivo:'Autoridade em comportamento do consumidor.',meta:'Curiosidade prática com marcação de amigos amplia alcance fora do nicho de creators.'},
+{u:2,titulo:'O cheiro de casa limpa vende mais que a limpeza',gancho:'Ninguém sabe se a casa está limpa. Todo mundo sabe se está cheirosa.',formato:'Reels',pilar:1,angulo:'Falar de memória sensorial e por que produtos de limpeza investem em fragrância, com humor doméstico.',cenas:['Abrindo a porta e respirando fundo.','Casa arrumada mas sem cheiro: “não convenceu”.','Casa meio bagunçada e cheirosa: “visita elogia”.','Virada: o cérebro liga cheiro a cuidado.','“Qual cheiro é casa pra você?”'],cta:'Conta qual cheiro é casa.',objetivo:'Neuromarketing traduzido para o pilar casa.',meta:'Pergunta afetiva gera muitos comentários e atrai o público de casa e lifestyle que as marcas desse segmento procuram.'},
+{u:3,titulo:'Branding não é logo',gancho:'Se trocassem o logo da sua marca favorita amanhã, você continuaria comprando. Isso é branding.',formato:'Carrossel',pilar:4,angulo:'Desmontar a confusão entre identidade visual e marca usando exemplos do dia a dia, sem citar empresas reais.',cenas:['Capa: o gancho.','Logo é assinatura. Marca é a sensação.','Exemplo: a padaria do bairro que você defende.','Virada: creator também é marca, com ou sem logo.','Prova: o que mantenho igual em todo conteúdo meu.','“Manda pra quem acha que precisa de logo pra começar.”'],cta:'Manda pra quem precisa ouvir.',objetivo:'Unir formação em Administração e marketing.',meta:'Carrossel conceitual é compartilhado em DM e atrai público de marketing, ampliando o perfil além de beleza.'},
+{u:3,titulo:'UGC ou influenciador: qual a diferença',gancho:'Eu não preciso de seguidores pra marca me contratar. Calma que eu explico.',formato:'Reels',pilar:3,angulo:'Explicar de forma simples a diferença entre vender alcance e vender conteúdo, e por que as duas coisas podem andar juntas.',cenas:['Gancho com cara de quem vai causar.','Influenciador: a marca paga pelo público.','UGC: a marca paga pelo conteúdo que vai usar.','Virada: “e por que então eu quero crescer? Porque somar os dois é poder”.','“Segue pra acompanhar esse caminho.”'],cta:'Segue pra acompanhar.',objetivo:'Educar o mercado e posicionar a Bia.',meta:'Explica a própria jornada até os 30 mil e convida o público a acompanhar o processo.'},
+{u:4,titulo:'O mínimo que uma creator precisa controlar',gancho:'Você não precisa de uma planilha linda. Precisa de uma planilha que você abra.',formato:'Carrossel',pilar:4,angulo:'Mostrar as colunas essenciais de controle de jobs: marca, entrega, prazo, valor, status de pagamento. Linguagem prática.',cenas:['Capa: o gancho.','Coluna 1 e 2: marca e entrega.','Prazo e status: o que mais salva.','Virada: o dinheiro só é real quando cai na conta.','Prova: como acompanho isso no meu calendário.','“Comenta PLANILHA que eu te mando o modelo.”'],cta:'Comenta PLANILHA.',objetivo:'Mostrar organização profissional.',meta:'Material útil com palavra-chave nos comentários gera interação e seguidores que voltam por mais ferramentas.'},
+{u:4,titulo:'Renda que oscila pede outro jeito de pensar dinheiro',gancho:'CLT recebe todo dia cinco. Creator recebe quando o universo quer.',formato:'Reels',pilar:4,angulo:'Conversa leve sobre separar reserva para meses fracos, sem dar recomendação de investimento nem citar números.',cenas:['Calendário com o dia cinco riscado.','Mês bom: “vou pedir delivery todo dia”.','Mês fraco: silêncio.','Virada: tratar o mês bom como salário de dois meses.','“Salva pra lembrar no próximo mês bom.”'],cta:'Salva pro próximo mês bom.',objetivo:'Mostrar maturidade de gestão.',meta:'Humor com dor real de quem é autônomo gera identificação e compartilhamento entre creators.'},
+{u:5,titulo:'O que meu TCC me ensinou sobre marca pessoal',gancho:'Passei meses estudando marca pessoal e a conclusão mais útil cabe num post-it.',formato:'Carrossel',pilar:4,angulo:'Transformar um aprendizado do TCC em conteúdo prático, citando o tema da pesquisa sem prometer dados que não existem.',cenas:['Capa: post-it na tela do notebook.','O tema do TCC em uma frase.','O que eu achava antes.','Virada: o aprendizado do post-it.','Prova: como aplico isso nos meus conteúdos.','“Quer a série completa? Segue.”'],cta:'Segue pra série.',objetivo:'Usar a formação como autoridade.',meta:'Série de conteúdos cria motivo para seguir e acompanhar os próximos capítulos.'},
+{u:5,titulo:'Nicho não é prisão',gancho:'Escolher um nicho não é escolher uma cela. É escolher a porta por onde as pessoas entram.',formato:'Reels',pilar:4,angulo:'Explicar como a Bia tem beleza como território principal e ainda fala de casa, alimentação e carreira sem perder clareza.',cenas:['Gancho andando pela casa.','“Meu território principal é beleza.”','“Mas eu também falo de casa, comida e dinheiro.”','Virada: o fio que conecta tudo é o jeito de contar.','“E o seu fio, qual é?”'],cta:'Conta qual é seu fio.',objetivo:'Clareza de posicionamento.',meta:'Deixa claro por que seguir: quem chega por um pilar entende que vai encontrar os outros.'},
+{u:6,titulo:'Make de cinco minutos para reunião online',gancho:'A câmera só pega do pescoço pra cima. Então vamos focar no que aparece.',formato:'Reels',pilar:0,angulo:'Make rápida pensada para câmera de notebook, com dicas de luz natural, em tempo real.',cenas:['Notebook aberto, reunião em cinco minutos.','Pele e corretivo só onde a câmera pega.','Luz da janela de frente.','Virada: blusa de pijama embaixo, ninguém sabe.','“Salva pra próxima call.”'],cta:'Salva pra próxima call.',objetivo:'Beleza prática para a rotina real.',meta:'Tutorial rápido e útil tem replay e salvamento, sinais que ampliam a entrega do Reels.'},
+{u:6,titulo:'Cabelo no tempo seco de Brasília',gancho:'Em agosto, em Brasília, o cabelo não seca. Ele evapora.',formato:'Reels',pilar:0,angulo:'Humor regional sobre a seca, com cuidados possíveis e reconhecíveis para quem vive em clima seco.',cenas:['Previsão do tempo na tela: umidade lá embaixo.','Cabelo arrepiado, cara de resignação.','Cuidados que funcionam pra mim.','Virada: “brasiliense não tem rotina capilar, tem plano de sobrevivência”.','“Marca uma amiga de Brasília.”'],cta:'Marca uma amiga de Brasília.',objetivo:'Identidade local e beleza.',meta:'Conteúdo regional é muito compartilhado entre quem é da cidade, trazendo seguidores próximos e fiéis.'},
+{u:7,titulo:'Domingo à noite: casa pronta pra semana',gancho:'Domingo à noite eu não organizo a casa. Eu negocio com a segunda-feira.',formato:'Stories',pilar:1,angulo:'Sequência de stories com a preparação da semana: roupa, cozinha, mesa de trabalho. Enquetes no meio.',cenas:['“Começou o ritual.”','Cozinha: o que deixo pronto.','Mesa de trabalho: o que sai e o que fica.','Enquete: “você faz isso ou acorda no caos?”','Cama, luz baixa: “semana, pode vir”.'],cta:'Responde a enquete.',objetivo:'Proximidade e rotina.',meta:'Stories com enquete mantém a base engajada, o que ajuda os Reels a chegarem a mais gente.'},
+{u:7,titulo:'Marmita da semana sem virar refém',gancho:'Fiz marmita pra semana inteira e na quarta eu já odiava frango.',formato:'Reels',pilar:2,angulo:'Planejamento de refeições com variação mínima, humor sobre a monotonia e solução prática.',cenas:['Geladeira cheia de potes iguais.','Quarta-feira: cara de desânimo.','Virada: uma base, três temperos diferentes.','Montagem rápida dos potes variados.','“Qual tempero salva sua semana?”'],cta:'Conta seu tempero favorito.',objetivo:'Identificação no pilar alimentação.',meta:'Rotina real com humor é compartilhada e atrai o público de alimentação e consumo.'},
+{u:2,titulo:'Por que embalagem bonita faz você pagar mais',gancho:'Eu sei que o creme é igual. Mas o pote é tão bonito.',formato:'Reels',pilar:0,angulo:'Falar com leveza sobre percepção de valor em beleza, sem criticar marcas e sem citar nomes.',cenas:['Dois potes lado a lado, um lindo e um simples.','“A gente compra com os olhos primeiro.”','O que a embalagem comunica antes do produto.','Virada: “tudo bem pagar pelo bonito, desde que você saiba”.','“Você é time pote bonito ou time custo-benefício?”'],cta:'Escolhe seu time.',objetivo:'Neuromarketing aplicado à beleza.',meta:'Pergunta de lado gera debate nos comentários e leva o vídeo a mais pessoas.'},
+{u:1,titulo:'Como transformo um roteiro decorado em conversa',gancho:'Se você decora o roteiro, a câmera percebe. E quem assiste também.',formato:'Reels',pilar:3,angulo:'Mostrar a técnica de gravar a partir de tópicos e não de texto, com um take decorado versus um take conversado.',cenas:['Take 1: lendo, olhar travado.','Corte: “percebeu?”','Os três tópicos no papel.','Take 2: falando como quem conta pra amiga.','“Testa e me marca no seu antes e depois.”'],cta:'Me marca no seu teste.',objetivo:'Reforçar a promessa de briefing em conversa.',meta:'Mostra o diferencial na prática, convertendo creators e marcas que assistem em seguidores.'}
+];
+
+/* ---------- datas (fuso de Brasília) ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmtParts=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function nowBR(){const p={};for(const x of fmtParts.formatToParts(new Date()))p[x.type]=x.value;return{date:`${p.year}-${p.month}-${p.day}`,min:(+p.hour%24)*60+ +p.minute}}
+const kParse=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const kFrom=ms=>{const d=new Date(ms);return`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const addDays=(k,n)=>kFrom(kParse(k)+n*864e5);
+const dow=k=>(new Date(kParse(k)).getUTCDay()+6)%7;
+const br=k=>{if(!k)return'';const[y,m,d]=k.split('-');return`${d}/${m}/${y}`};
+const brShort=k=>{const[,m,d]=k.split('-');return`${d}/${m}`};
+const tmin=t=>{if(!t||!/^\d{1,2}:\d{2}$/.test(t))return null;const[h,m]=t.split(':').map(Number);return h*60+m};
+const hhmm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?(r?`${h}h${pad(r)}`:`${h}h`):`${r}min`};
+const daysBetween=(a,b)=>Math.round((kParse(b)-kParse(a))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- estado ---------- */
+let items={};
+let NOW=nowBR();
+const S={f:'tudo',v:'semana',sel:NOW.date,univ:''};
+try{const u=JSON.parse(localStorage.getItem('calendario-bia-ui')||'{}');if(u.f)S.f=u.f;if(u.v)S.v=u.v}catch(e){}
+let bootLocal=[];
+try{bootLocal=JSON.parse(localStorage.getItem(LS)||'[]');if(!Array.isArray(bootLocal))bootLocal=[];for(const it of bootLocal)if(it&&it.id)items[it.id]=it}catch(e){bootLocal=[]}
+
+/* ---------- persistência: IndexedDB no aparelho + cópia em localStorage ---------- */
+let idb=null;
+function setSync(on,txt){const s=document.getElementById('sync');s.className='sync'+(on?' on':'');s.lastElementChild.textContent=txt}
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('ugccontrol',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function persistLocal(){
+  const t=Date.now(),arr=Object.values(items);let ok=false;
+  try{localStorage.setItem(LS,JSON.stringify(arr));localStorage.setItem(LS+'-t',String(t));ok=true}catch(e){}
+  if(idb){try{const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put({t,items:arr},'dados');ok=true;tx.onerror=()=>toast('Não consegui salvar no armazenamento do aparelho. Faça um backup.')}catch(e){}}
+  if(!ok)toast('Este navegador não está deixando salvar. Faça um backup dos dados.');
+}
+function put(it){it.upd=Date.now();items[it.id]=it;persistLocal();render()}
+function del(id){delete items[id];persistLocal();render()}
+setSync(false,'Salvo neste aparelho');
+(async()=>{
+  try{
+    idb=await idbOpen();
+    const rec=await new Promise(res=>{try{const r=idb.transaction('kv').objectStore('kv').get('dados');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
+    let lt=0;try{lt=+localStorage.getItem(LS+'-t')||0}catch(e){}
+    if(rec&&Array.isArray(rec.items)&&rec.t>lt){items={};for(const it of rec.items)if(it&&it.id)items[it.id]=it;try{localStorage.setItem(LS,JSON.stringify(rec.items));localStorage.setItem(LS+'-t',String(rec.t))}catch(e){}render()}
+    else if(lt){const tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put({t:lt,items:Object.values(items)},'dados')}
+    let pers=false;try{pers=navigator.storage&&navigator.storage.persist?await navigator.storage.persist():false}catch(e){}
+    setSync(true,pers?'Salvo neste aparelho (protegido)':'Salvo neste aparelho');
+  }catch(e){setSync(false,'Salvo neste navegador')}
+})();
+
+/* ---------- consultas ---------- */
+const all=()=>Object.values(items);
+const onDay=k=>all().filter(i=>i.date===k);
+const timeOf=i=>i.kind==='ent'?i.inicio:i.kind==='atv'?i.inicio:i.kind==='post'?i.hora:'';
+const sortChron=(a,b)=>(a.date||'').localeCompare(b.date||'')||((tmin(timeOf(a))??9999)-(tmin(timeOf(b))??9999))||(a.titulo||'').localeCompare(b.titulo||'');
+function passF(i,f=S.f){
+  if(f==='tudo')return i.kind!=='idea'||i.sel;
+  return f===i.kind&&(i.kind!=='idea'||i.sel);
+}
+function atvEnd(i){const s=tmin(i.inicio);if(s==null)return null;const e=tmin(i.fim);return e!=null&&e>s?e:s+(i.tipo==='Mentoria'?90:60)}
+function entEnd(i){const s=tmin(i.inicio);if(s==null)return null;const e=tmin(i.fim);return e!=null&&e>s?e:s+60}
+
+/* Cálculo de disponibilidade: minuto a minuto, entre 05:00 e 22:00. */
+function freeCalc(k){
+  const out={k,past:false,closed:false,lo:W0,busy:0,ent:0,free:0,arr:null,wins:[],untimed:[]};
+  if(k<NOW.date){out.past=true;return out}
+  if(k===NOW.date)out.lo=Math.max(W0,Math.min(W1,NOW.min));
+  if(out.lo>=W1)out.closed=true;
+  const arr=new Uint8Array(W1-W0);const rank={1:2,2:1,3:3};
+  for(const i of onDay(k)){
+    let s=null,e=null,c=0;
+    if(i.kind==='atv'){s=tmin(i.inicio);e=atvEnd(i);c=i.done?2:1}
+    else if(i.kind==='ent'){s=tmin(i.inicio);e=entEnd(i);c=3}
+    else continue;
+    if(s==null){out.untimed.push(i);continue}
+    for(let m=Math.max(s,W0);m<Math.min(e,W1);m++){const x=m-W0;if(rank[c]>(rank[arr[x]]||0))arr[x]=c}
+  }
+  out.arr=arr;
+  let run=null;
+  for(let m=out.lo;m<W1;m++){
+    const v=arr[m-W0];
+    if(v){out.busy++;if(v===3)out.ent++;if(run){out.wins.push(run);run=null}}
+    else{out.free++;if(run)run.e=m+1;else run={s:m,e:m+1}}
+  }
+  if(run)out.wins.push(run);
+  return out;
+}
+function freeLabel(c){
+  if(c.past)return{t:'Já passou',cls:''};
+  if(c.closed)return{t:'Dia encerrado',cls:''};
+  if(c.busy===0)return{t:'Dia livre',cls:'free'};
+  if(c.free<60)return{t:'Dia cheio',cls:'full'};
+  return{t:`${dur(c.free)} livres`,cls:''};
+}
+
+/* ---------- render ---------- */
+const $=id=>document.getElementById(id);
+function mk(kind){return kind==='ent'?'<i class="mk t" aria-hidden="true"></i>':kind==='atv'?'<i class="mk s" aria-hidden="true"></i>':kind==='post'?'<i class="mk c" aria-hidden="true"></i>':'<i class="mk d" aria-hidden="true"></i>'}
+function markers(k){
+  const its=onDay(k).filter(i=>passF(i));
+  const c={ent:0,atv:0,post:0,idea:0};for(const i of its)c[i.kind]++;
+  return`<span class="mks">${['ent','atv','post','idea'].filter(x=>c[x]).map(x=>`<span title="${{ent:'entregas',atv:'atividades',post:'postagens',idea:'ideias selecionadas'}[x]}">${mk(x)}<span class="n">${c[x]}</span></span>`).join('')}</span>`;
+}
+function render(){
+  NOW=nowBR();
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.f));
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
+  const[y,m]=S.sel.split('-').map(Number);
+  $('monthYear').textContent=`${MES[m-1]} de ${y}`;
+  $('selLabel').textContent=`${DW[dow(S.sel)]}, ${br(S.sel)}`;
+  renderNudge();renderStats();renderCal();renderFree();renderN7();renderPrio();renderDay();renderIdeas();renderEx();
+}
+function renderStats(){
+  const a=all(),fc=freeCalc(S.sel);
+  const st=[
+    ['',a.filter(i=>i.kind==='atv'&&!i.done&&i.date>=NOW.date).length,'atividades pendentes'],
+    ['e',a.filter(i=>i.kind==='ent'&&i.status!=='entregue').length,'entregas de marcas pendentes'],
+    ['',a.filter(i=>i.kind==='post'&&i.status!=='Postado'&&i.date>=NOW.date).length,'postagens planejadas'],
+    ['i',a.filter(i=>i.kind==='idea'&&i.sel).length,'ideias selecionadas para gravar'],
+    ['f',fc.past?'—':fc.closed?'0h':dur(fc.free),`livres em ${brShort(S.sel)}`]
+  ];
+  $('stats').innerHTML=st.map(s=>`<div class="stat ${s[0]}"><b>${s[1]}</b><span>${s[2]}</span></div>`).join('');
+}
+function weekStart(k){return addDays(k,-dow(k))}
+function renderCal(){
+  const p=$('calPanel');
+  if(S.v==='semana'){
+    const ws=weekStart(S.sel);
+    const days=[...Array(7)].map((_,i)=>addDays(ws,i));
+    p.innerHTML=`<div class="ph"><h2>Semana de ${brShort(ws)} a ${brShort(days[6])}</h2><p>Toque num dia para ver o painel</p></div>
+    <div class="week">${days.map(k=>{const fl=freeLabel(freeCalc(k));return`<button class="day${k===NOW.date?' today':''}" data-day="${k}" aria-pressed="${k===S.sel}"><span class="dw">${DWS[dow(k)]}</span><span class="dn">${+k.slice(8)}</span>${markers(k)}<span class="fl ${fl.cls}">${fl.t}</span></button>`}).join('')}</div>${legendMk()}`;
+  }else if(S.v==='mes'){
+    const[y,m]=S.sel.split('-').map(Number);
+    const first=`${y}-${pad(m)}-01`,start=weekStart(first);
+    const last=kFrom(Date.UTC(y,m,0));
+    const cells=[];for(let k=start;k<=last||dow(k)!==0;k=addDays(k,1))cells.push(k);
+    const inM=all().filter(i=>i.date&&i.date.slice(0,7)===first.slice(0,7)&&passF(i));
+    const c={atv:0,ent:0,post:0,idea:0};for(const i of inM)c[i.kind]++;
+    const show=x=>S.f==='tudo'||S.f===x;
+    const cnt=[['atv',`${c.atv} atividades`],['ent',`${c.ent} entregas de conteúdo`],['post',`${c.post} postagens`],['idea',`${c.idea} ideias selecionadas`]].filter(x=>show(x[0]));
+    p.innerHTML=`<div class="ph"><h2 style="text-transform:capitalize">${MES[m-1]} ${y}</h2></div>
+    <div class="mhead">${DWS.map(d=>`<div>${d}</div>`).join('')}</div>
+    <div class="month">${cells.map(k=>`<button class="mc${k.slice(0,7)!==first.slice(0,7)?' out':''}${k===NOW.date?' today':''}" data-day="${k}" aria-pressed="${k===S.sel}" aria-label="${br(k)}"><b>${+k.slice(8)}</b>${markers(k)}</button>`).join('')}</div>
+    <div class="counts">${cnt.map(x=>`<span>${mk(x[0])} ${x[1]}</span>`).join('')}</div>`;
+  }else{
+    const from=S.sel<NOW.date?S.sel:NOW.date,to=addDays(S.sel>NOW.date?S.sel:NOW.date,30);
+    const late=all().filter(i=>i.kind==='ent'&&i.status!=='entregue'&&i.date<NOW.date&&passF(i)).sort(sortChron);
+    const list=all().filter(i=>i.date>=from&&i.date<=to&&passF(i)).sort(sortChron);
+    const g={};for(const i of list)(g[i.date]=g[i.date]||[]).push(i);
+    const row=i=>{const t=timeOf(i);return`<button class="lrow" data-day="${i.date}"><span class="tm">${t?esc(t):'—'}</span>${mk(i.kind)}<span class="tt">${esc(i.kind==='ent'?`${i.marca} · ${i.titulo}`:i.titulo)}${i.exemplo?'<span class="tag ex">Exemplo</span>':''}<br><span class="tg">${esc(kindLabel(i))}</span></span></button>`};
+    p.innerHTML=`<div class="ph"><h2>Próximos dias</h2><p>${br(from)} a ${br(to)}</p></div>
+    ${late.length?`<div class="lgroup"><h3 style="color:var(--rust)">Entregas atrasadas</h3>${late.map(row).join('')}</div>`:''}
+    ${Object.keys(g).length?Object.keys(g).sort().map(k=>`<div class="lgroup"><h3>${DW[dow(k)]}, ${br(k)}${k===NOW.date?' · hoje':''}</h3>${g[k].map(row).join('')}</div>`).join(''):'<div class="empty">Nada marcado nesse período com o filtro atual. Use “+ Novo item” ou gere ideias no painel ao lado.</div>'}`;
+  }
+}
+function legendMk(){return`<div class="legend">${mk('ent')} entrega ${mk('atv')} atividade ${mk('post')} postagem ${mk('idea')} ideia selecionada</div>`}
+function kindLabel(i){
+  if(i.kind==='ent')return`Entrega · ${i.formato||''} · ${(ENT_S.find(s=>s[0]===i.status)||['','—'])[1]}`;
+  if(i.kind==='atv')return`${i.tipo||'Atividade'}${i.done?' · feita':''}`;
+  if(i.kind==='post')return`Postagem · ${i.plataforma||''} · ${i.status||''}`;
+  return`Ideia selecionada · ${i.formato||''}`;
+}
+function renderFree(){
+  const c=freeCalc(S.sel),p=$('freePanel');
+  const head=`<div class="ph"><h2>Horários livres</h2><p>${DW[dow(S.sel)]}, ${br(S.sel)} · janela 05h–22h</p></div>`;
+  if(c.past){p.innerHTML=head+'<div class="empty">Esse dia já passou. A disponibilidade só é calculada para hoje e dias futuros.</div>'+crit();return}
+  const segs=[];const tot=W1-W0;
+  if(c.lo>W0)segs.push({c:'p',s:W0,e:c.lo});
+  let cur=null;
+  for(let m=c.lo;m<W1;m++){const v=c.arr[m-W0];if(cur&&cur.c===v)cur.e=m+1;else{cur={c:v,s:m,e:m+1};segs.push(cur)}}
+  const nm={0:'livre',1:'atividade',2:'atividade concluída',3:'entrega',p:'já passou'};
+  const bar=segs.map(s=>`<div class="${s.c==='p'?'segp':s.c?'seg'+s.c:''}" style="width:${((s.e-s.s)/tot*100).toFixed(3)}%" title="${hhmm(s.s)}–${hhmm(s.e)} · ${nm[s.c]}"></div>`).join('');
+  const wins=c.wins.filter(w=>w.e-w.s>=15);
+  p.innerHTML=head+`<div class="tl" role="img" aria-label="Linha do tempo: ${dur(c.busy)} ocupadas, ${dur(c.free)} livres">${bar}</div>
+  <div class="ticks"><span>05h</span><span>09h</span><span>13h</span><span>17h</span><span>22h</span></div>
+  <div class="legend"><span><i class="sw" style="background:var(--free)"></i>livre</span><span><i class="sw" style="background:var(--atv)"></i>atividade</span><span><i class="sw" style="background:var(--ent)"></i>entrega</span><span><i class="sw" style="background:var(--ok)"></i>concluída</span>${c.lo>W0?'<span><i class="sw segp"></i>já passou</span>':''}</div>
+  <div class="nums"><div><b>${dur(c.busy)}</b><span>ocupadas</span></div><div class="f"><b>${dur(c.free)}</b><span>livres</span></div><div class="e"><b>${dur(c.ent)}</b><span>com entregas</span></div></div>
+  <h3 style="margin-bottom:8px">${c.closed?'O dia já encerrou na janela das 22h.':wins.length?'Onde ainda cabe gravar, editar ou produzir':'Nenhuma janela livre de 15 minutos ou mais.'}</h3>
+  <div class="wins">${wins.map(w=>`<button class="win" data-win="${w.s}-${w.e}">${hhmm(w.s)}–${hhmm(w.e)} · ${dur(w.e-w.s)} livre<small>Toque para criar atividade</small></button>`).join('')}</div>
+  ${c.untimed.length?`<p class="small" style="margin-top:12px"><span class="nohr">Horário não definido:</span> ${c.untimed.map(i=>esc(i.kind==='ent'?`${i.marca} · ${i.titulo}`:i.titulo)).join(', ')}. Não entram no cálculo.</p>`:''}
+  ${crit()}`;
+}
+function crit(){return`<details class="crit"><summary>Como as horas livres são calculadas</summary><ul>
+<li>Janela considerada: das 05:00 às 22:00, no horário de Brasília.</li>
+<li>Hoje, só conta o tempo a partir de agora (${hhmm(NOW.min)}). Dias passados não são calculados.</li>
+<li>Atividades sem horário de término: Mentoria dura 1h30, as demais 1h.</li>
+<li>Entregas só ocupam tempo quando têm horário. Sem horário de término, ocupam 1h.</li>
+<li>Itens sem horário definido não entram no cálculo e aparecem sinalizados.</li>
+<li>Horários sobrepostos contam uma vez só: a conta é feita minuto a minuto.</li>
+<li>Postagens e ideias não ocupam agenda. Atividades concluídas continuam ocupando o horário em que aconteceram.</li>
+<li>Janelas menores que 15 minutos não viram cartão, mas entram no total de horas livres.</li>
+<li>Dia cheio: menos de 1h livre. Dia livre: nenhum compromisso com horário.</li></ul></details>`}
+function renderN7(){
+  const days=[...Array(7)].map((_,i)=>addDays(NOW.date,i));
+  $('n7Panel').innerHTML=`<div class="ph"><h2>Próximos 7 dias · onde ainda cabe</h2></div><div class="next7">${days.map(k=>{const c=freeCalc(k),l=freeLabel(c);return`<button class="n7" data-day="${k}" aria-pressed="${k===S.sel}"><span class="dw">${k===NOW.date?'hoje':DW[dow(k)]}</span><b>${brShort(k)}</b><span class="h ${l.cls==='full'?'full':''}">${c.closed?'0h':dur(c.free)}</span><span class="small muted">${l.t}</span></button>`}).join('')}</div>`;
+}
+function prioOf(){
+  return all().filter(i=>i.kind==='ent'&&i.status!=='entregue').sort((a,b)=>(a.prazo||a.date).localeCompare(b.prazo||b.date)||sortChron(a,b))[0];
+}
+function dueText(i){
+  const ref=i.prazo||i.date;const d=daysBetween(NOW.date,ref);
+  return d<0?{t:`atrasada há ${-d} dia${d===-1?'':'s'}`,late:true}:d===0?{t:'prazo hoje',late:true}:d===1?{t:'prazo amanhã',late:false}:{t:`faltam ${d} dias`,late:false};
+}
+function renderPrio(){
+  const i=prioOf();
+  if(!i){$('prioBox').innerHTML='';return}
+  const d=dueText(i);
+  $('prioBox').innerHTML=`<div class="prio"><span class="k">Entrega que merece prioridade</span><b>${esc(i.marca)} · ${esc(i.titulo)}</b><span class="small">${esc((ENT_S.find(s=>s[0]===i.status)||['',''])[1])} · ${d.t} · ${br(i.prazo||i.date)}</span><button class="btn sm" data-day="${i.date}">Ver no dia</button></div>`;
+}
+function renderDay(){
+  const its=onDay(S.sel).sort(sortChron);
+  const f=S.f;
+  const ent=its.filter(i=>i.kind==='ent'),atv=its.filter(i=>i.kind==='atv'),post=its.filter(i=>i.kind==='post');
+  const sec=(kind,title,list,emptyTxt)=>(f==='tudo'||f===kind)?`<div class="sec"><div class="sech">${mk(kind)}${title}<span class="n">${list.length}</span></div>${list.length?list.map(card).join(''):`<div class="empty">${emptyTxt}</div>`}</div>`:'';
+  $('dayPanel').innerHTML=`<div class="ph"><h2>${S.sel===NOW.date?'Hoje':DW[dow(S.sel)].replace(/^./,c=>c.toUpperCase())}, ${br(S.sel)}</h2><button class="btn sm pri" data-new="${S.sel}">+ Adicionar neste dia</button></div>
+  ${sec('ent','Entregas de conteúdo',ent,'Nenhuma entrega para marca neste dia.')}
+  ${sec('atv','Atividades',atv,'Nenhuma atividade. Bom dia para produzir.')}
+  ${sec('post','Postagens',post,'Nenhuma postagem planejada.')}
+  ${f==='idea'?'<div class="empty">As ideias deste dia estão no painel de ideias logo abaixo.</div>':''}`;
+}
+function stSel(i,opts,cur){return`<select class="st" data-st="${i.id}" aria-label="Status">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`}).join('')}</select>`}
+function common(i){return`<button class="btn sm ghost" data-edit="${i.id}">Editar</button><button class="btn sm ghost" data-move="${i.id}">Mudar data</button><button class="btn sm ghost" data-del="${i.id}">Excluir</button>`}
+function card(i){
+  const ex=i.exemplo?'<span class="tag ex">Exemplo</span>':'';
+  if(i.kind==='ent'){
+    const s=tmin(i.inicio),d=dueText(i),done=i.status==='entregue';
+    const link=/^https:\/\//i.test(i.link||'')?`<a href="${esc(i.link)}" target="_blank" rel="noopener" class="small">Abrir briefing ou referência</a>`:'';
+    return`<article class="card ent${done?' done':''}"><span class="selo">Entrega de conteúdo</span>${ex}
+    <div class="top">${mk('ent')}<div><div class="ttl">${esc(i.marca)} · ${esc(i.titulo)}</div>
+    <div class="meta">${i.campanha?esc(i.campanha)+' · ':''}${esc(i.formato||'')} · ${s!=null?`${esc(i.inicio)}–${hhmm(entEnd(i))}`:'<span class="nohr">Horário não definido</span>'}</div>
+    <div class="meta">${done?'<span class="tag ok">Entregue</span>':`<span class="tag${d.late?' late':''}">${d.t}</span>`}${i.prazo&&i.prazo!==i.date?` · prazo final ${br(i.prazo)}`:''}</div>
+    ${i.obs?`<p class="obs">${esc(i.obs)}</p>`:''}${link}</div></div>
+    <div class="acts">${stSel(i,ENT_S,i.status)}${done?'':`<button class="btn sm pri" data-deliver="${i.id}">Marcar como entregue</button>`}${common(i)}</div></article>`;
+  }
+  if(i.kind==='atv'){
+    const s=tmin(i.inicio);
+    return`<article class="card${i.done?' done':''}"><div class="top">${mk('atv')}<div><div class="ttl">${esc(i.titulo)}${ex}${i.done?'<span class="tag ok">Feita</span>':''}</div>
+    <div class="meta">${esc(i.tipo)} · ${s!=null?`${esc(i.inicio)}–${hhmm(atvEnd(i))}${i.fim?'':' (duração padrão)'}`:'<span class="nohr">Horário não definido</span>'}${i.local?' · '+esc(i.local):''}</div>
+    ${i.obs?`<p class="obs">${esc(i.obs)}</p>`:''}</div></div>
+    <div class="acts">${i.done?`<button class="btn sm" data-done="${i.id}">Desmarcar</button>`:`<button class="btn sm ok" data-done="${i.id}">Marcar como feita</button>`}${common(i)}</div></article>`;
+  }
+  if(i.kind==='post'){
+    return`<article class="card"><div class="top">${mk('post')}<div><div class="ttl">${esc(i.titulo)}${ex}</div>
+    <div class="meta">${i.hora?esc(i.hora):'<span class="nohr">Horário não definido</span>'} · ${esc(i.plataforma)} · ${esc(i.formato)}</div>
+    <div class="meta">Pilar: ${esc(i.pilar)}</div>
+    ${i.legenda?`<details class="small" style="margin-top:6px"><summary>Legenda</summary><p class="obs">${esc(i.legenda)}</p></details>`:''}
+    ${i.obs?`<details class="small" style="margin-top:6px"><summary>Observações</summary><p class="obs">${esc(i.obs)}</p></details>`:''}</div></div>
+    <div class="acts">${stSel(i,POST_S,i.status)}${common(i)}</div></article>`;
+  }
+  return'';
+}
+function ideaCard(i){
+  const steps=['Gancho','Desenvolvimento','Virada','Prova','CTA'];
+  const cen=(i.cenas||[]).map((c,n)=>`<li><b>${steps[n]||'Cena '+(n+1)}:</b> ${esc(c)}</li>`).join('');
+  return`<article class="card idea${i.sel?' sel':''}"><div class="top">${i.sel?mk('idea'):'<i class="mk" aria-hidden="true" style="border:1.5px solid var(--rust);transform:rotate(45deg) scale(.8)"></i>'}<div>
+  <div class="ttl">${esc(i.titulo)}${i.exemplo?'<span class="tag ex">Exemplo</span>':''}${i.postId&&items[i.postId]?'<span class="tag ok">Virou postagem</span>':''}</div>
+  <div class="meta">${esc(i.formato)} · ${esc(i.pilar)}${i.universo?' · '+esc(i.universo):''}</div>
+  <p class="hook">“${esc(i.gancho)}”</p>
+  <details style="margin-top:6px"><summary class="small" style="font-weight:600;min-height:32px;cursor:pointer">Ver ângulo, decupagem e objetivo</summary>
+  <dl><dt>Ângulo de execução</dt><dd>${esc(i.angulo)}</dd></dl>
+  <ul class="scenes">${cen}</ul>
+  <dl><dt>CTA</dt><dd>${esc(i.cta)}</dd><dt>Objetivo estratégico</dt><dd>${esc(i.objetivo)}</dd><dt>Conexão com a meta de 30 mil seguidores</dt><dd>${esc(i.meta)}</dd></dl>
+  <p class="small muted" style="margin-top:6px">${i.fonte==='ia'?'Sugestão gerada por IA a partir do posicionamento. Não é tendência verificada.':'Do banco interno de ideias. Não é tendência verificada em tempo real.'}</p>
+  </details></div></div>
+  <div class="acts">${i.sel?`<button class="btn sm" data-sel="${i.id}">Desselecionar</button>`:`<button class="btn sm rust" data-sel="${i.id}">Selecionar para gravar</button>`}
+  ${i.postId&&items[i.postId]?'':`<button class="btn sm ok" data-conv="${i.id}">Virar postagem</button>`}
+  <button class="btn sm ghost" data-move="${i.id}">Mudar data</button><button class="btn sm ghost" data-del="${i.id}">Excluir</button></div></article>`;
+}
+let aiReady=null,genBusy=false;
+function renderIdeas(){
+  const ideas=onDay(S.sel).filter(i=>i.kind==='idea').sort((a,b)=>(b.sel?1:0)-(a.sel?1:0)||(a.criado||0)-(b.criado||0));
+  const show=S.f==='tudo'||S.f==='idea';
+  const p=$('ideaPanel');
+  if(!show){p.innerHTML=`<div class="ph"><h2>Ideias de conteúdo</h2></div><div class="empty">Ideias ocultas pelo filtro atual. Toque em “Tudo” ou “Ideias do dia”.</div>`;return}
+  p.innerHTML=`<div class="ph"><h2>Ideias para ${brShort(S.sel)}</h2><p>${ideas.filter(i=>i.sel).length} selecionada(s)</p></div>
+  <div class="gen"><select id="univ" aria-label="Universo de conteúdo"><option value="">Todos os universos</option>${UNIV.map(u=>`<option${u===S.univ?' selected':''}>${esc(u)}</option>`).join('')}</select>
+  <button class="btn rust" id="genBtn"${genBusy?' disabled':''}>${genBusy?'Gerando…':'Gerar ideias'}</button></div>
+  <p class="src">Sugestões do banco interno, montadas a partir do posicionamento da Bia (${BANK.length} ideias). Não são tendências verificadas em tempo real.</p>
+  ${ideas.length?ideas.map(ideaCard).join(''):'<div class="empty">Nenhuma ideia para este dia. Escolha um universo e toque em “Gerar ideias”.</div>'}`;
+}
+function renderEx(){
+  const has=all().some(i=>i.exemplo);
+  $('exBtns').innerHTML=has?'<button class="btn sm ghost" id="rmEx">Remover exemplos</button>':(all().length?'':'<button class="btn sm ghost" id="addEx">Carregar exemplos</button>');
+}
+
+/* ---------- toast ---------- */
+let tT=null,undoFn=null;
+function toast(msg,undo){$('toastMsg').textContent=msg;undoFn=undo||null;$('toastUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?6000:3200)}
+$('toastUndo').addEventListener('click',()=>{if(undoFn)undoFn();$('toast').hidden=true;undoFn=null});
+
+/* ---------- modal ---------- */
+let mKind='atv',mEdit=null,mPre={};
+function openModal(html){$('mod').innerHTML=html;$('ov').hidden=false;setTimeout(()=>{const f=$('mod').querySelector('[data-focus]')||$('mod').querySelector('input,select,textarea');f&&f.focus()},30)}
+function closeModal(){$('ov').hidden=true;$('mod').innerHTML=''}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeModal()});
+const opt=(arr,cur)=>arr.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`}).join('');
+function fld(id,label,input,full,hint){return`<label class="${full?'full':''}" for="${id}">${label}${input}${hint?`<span class="hint">${hint}</span>`:''}</label>`}
+function inp(id,type,val,extra=''){return`<input id="${id}" type="${type}" value="${esc(val??'')}" ${extra}>`}
+function formHTML(){
+  const i=mEdit?items[mEdit]:{...mPre};
+  const k=mKind;
+  let body='';
+  if(k==='atv')body=fld('f_titulo','Título',inp('f_titulo','text',i.titulo,'data-focus required maxlength="140"'),true)+
+    fld('f_tipo','Tipo',`<select id="f_tipo">${opt(ATV_T,i.tipo||'Gravação')}</select>`)+fld('f_date','Data',inp('f_date','date',i.date||S.sel))+
+    fld('f_inicio','Início',inp('f_inicio','time',i.inicio))+fld('f_fim','Término',inp('f_fim','time',i.fim),false,'Vazio: Mentoria 1h30, demais 1h')+
+    fld('f_local','Local',inp('f_local','text',i.local,'maxlength="140"'),true)+fld('f_obs','Observações',`<textarea id="f_obs" maxlength="2000">${esc(i.obs)}</textarea>`,true)+
+    fld('f_done','Status',`<select id="f_done"><option value="0">Pendente</option><option value="1"${i.done?' selected':''}>Concluída</option></select>`);
+  if(k==='ent')body=fld('f_marca','Marca',inp('f_marca','text',i.marca,'data-focus required maxlength="80"'))+fld('f_campanha','Campanha ou produto',inp('f_campanha','text',i.campanha,'maxlength="120"'))+
+    fld('f_titulo','Título da entrega',inp('f_titulo','text',i.titulo,'required maxlength="140"'),true)+
+    fld('f_date','Data de entrega',inp('f_date','date',i.date||S.sel))+fld('f_prazo','Prazo final',inp('f_prazo','date',i.prazo),false,'Se diferente da data de entrega')+
+    fld('f_inicio','Horário (início)',inp('f_inicio','time',i.inicio),false,'Só ocupa a agenda com horário')+fld('f_fim','Término',inp('f_fim','time',i.fim),false,'Vazio: 1h')+
+    fld('f_formato','Formato',`<select id="f_formato">${opt(ENT_F,i.formato||'Reels')}</select>`)+fld('f_status','Status',`<select id="f_status">${opt(ENT_S,i.status||'briefing')}</select>`)+
+    fld('f_link','Link do briefing ou referência',inp('f_link','url',i.link,'placeholder="https://"'),true)+fld('f_obs','Observações',`<textarea id="f_obs" maxlength="2000">${esc(i.obs)}</textarea>`,true);
+  if(k==='post')body=fld('f_titulo','Título ou tema',inp('f_titulo','text',i.titulo,'data-focus required maxlength="140"'),true)+
+    fld('f_date','Data',inp('f_date','date',i.date||S.sel))+fld('f_hora','Horário',inp('f_hora','time',i.hora))+
+    fld('f_plataforma','Plataforma',`<select id="f_plataforma">${opt(POST_P,i.plataforma||'Instagram')}</select>`)+fld('f_formato','Formato',`<select id="f_formato">${opt(POST_F,i.formato||'Reels')}</select>`)+
+    fld('f_pilar','Pilar de conteúdo',`<select id="f_pilar">${opt(PILARES,i.pilar||PILARES[0])}</select>`,true)+fld('f_status','Status de produção',`<select id="f_status">${opt(POST_S,i.status||'Ideia')}</select>`)+
+    fld('f_legenda','Legenda',`<textarea id="f_legenda" maxlength="2200">${esc(i.legenda)}</textarea>`,true)+fld('f_obs','Observações',`<textarea id="f_obs" maxlength="4000">${esc(i.obs)}</textarea>`,true);
+  const kinds=mEdit?'':`<div class="kinds" role="group" aria-label="Tipo de item">${[['atv','Atividade'],['ent','Entrega para marca'],['post','Postagem']].map(([v,l])=>`<button type="button" class="chip" data-kind="${v}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;
+  const ttl=(mEdit?'Editar ':'Novo item · ')+({atv:'atividade',ent:'entrega de conteúdo',post:'postagem'}[k]);
+  return`<form id="frm" novalidate><h2 id="mTitle">${ttl}</h2>${kinds}<div class="fg">${body}</div><p class="err" id="ferr"></p>
+  <div class="mfoot"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn pri">${mEdit?'Salvar alterações':'Salvar'}</button></div></form>`;
+}
+function newItem(kind,pre){mEdit=null;mKind=kind||'atv';mPre=pre||{};openModal(formHTML())}
+function editItem(id){const i=items[id];if(!i)return;mEdit=id;mKind=i.kind;mPre={};openModal(formHTML())}
+function readForm(){
+  const v=id=>{const el=$(id);return el?el.value.trim():undefined};
+  const base=mEdit?{...items[mEdit]}:{id:uid(),kind:mKind,criado:Date.now(),...(mPre.exemplo?{exemplo:true}:{})};
+  const err=t=>{$('ferr').textContent=t;return null};
+  const date=v('f_date');if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return err('Informe uma data válida.');
+  if(mKind==='atv'){
+    const t=v('f_titulo');if(!t)return err('Dê um título para a atividade.');
+    const s=v('f_inicio'),e=v('f_fim');if(e&&!s)return err('Informe o horário de início junto com o término.');
+    if(s&&e&&tmin(e)<=tmin(s))return err('O término precisa ser depois do início.');
+    return{...base,titulo:t,tipo:v('f_tipo'),date,inicio:s||'',fim:e||'',local:v('f_local'),obs:v('f_obs'),done:v('f_done')==='1'};
+  }
+  if(mKind==='ent'){
+    const m=v('f_marca'),t=v('f_titulo');if(!m)return err('Informe o nome da marca.');if(!t)return err('Dê um título para a entrega.');
+    const s=v('f_inicio'),e=v('f_fim');if(e&&!s)return err('Informe o horário de início junto com o término.');
+    if(s&&e&&tmin(e)<=tmin(s))return err('O término precisa ser depois do início.');
+    const link=v('f_link');if(link&&!/^https:\/\//i.test(link))return err('O link precisa começar com https://');
+    const prazo=v('f_prazo');
+    return{...base,marca:m,campanha:v('f_campanha'),titulo:t,date,prazo:prazo||'',inicio:s||'',fim:e||'',formato:v('f_formato'),status:v('f_status'),link:link||'',obs:v('f_obs')};
+  }
+  const t=v('f_titulo');if(!t)return err('Dê um título ou tema para a postagem.');
+  return{...base,titulo:t,date,hora:v('f_hora')||'',plataforma:v('f_plataforma'),formato:v('f_formato'),pilar:v('f_pilar'),status:v('f_status'),legenda:v('f_legenda'),obs:v('f_obs')};
+}
+$('mod').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='frm'){const it=readForm();if(!it)return;const was=!!mEdit;put(it);closeModal();S.sel=it.date;render();toast(was?'Alterações salvas.':'Item salvo.')}
+  if(e.target.id==='mvf'){const id=e.target.dataset.id,d=$('mv_date').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('ferr').textContent='Escolha uma data válida.';return}const it={...items[id],date:d};put(it);closeModal();S.sel=d;render();toast(`Movido para ${br(d)}.`)}
+});
+$('mod').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.close!==undefined)closeModal();
+  if(b.dataset.kind){mKind=b.dataset.kind;const keep={date:$('f_date')?.value,titulo:$('f_titulo')?.value,inicio:$('f_inicio')?.value,fim:$('f_fim')?.value,exemplo:mPre.exemplo};mPre=keep;$('mod').innerHTML=formHTML()}
+  if(b.dataset.confirm){const id=b.dataset.confirm,old=items[id];closeModal();if(!old)return;
+    const linked=old.kind==='post'?all().filter(x=>x.kind==='idea'&&x.postId===id):[];
+    del(id);for(const x of linked)put({...x,postId:''});
+    toast('Item excluído.',()=>{put(old);for(const x of linked)put({...items[x.id]||x,postId:id})})}
+});
+function moveItem(id){const i=items[id];if(!i)return;openModal(`<form id="mvf" data-id="${esc(id)}" novalidate><h2 id="mTitle">Mudar data</h2><p class="small muted" style="margin-bottom:10px">${esc(i.kind==='ent'?i.marca+' · '+i.titulo:i.titulo)}</p>${fld('mv_date','Nova data',inp('mv_date','date',i.date,'data-focus'),true)}<p class="err" id="ferr"></p><div class="mfoot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri" type="submit">Mover</button></div></form>`)}
+function askDelete(id){const i=items[id];if(!i)return;openModal(`<h2 id="mTitle">Excluir item?</h2><p>${esc(i.kind==='ent'?i.marca+' · '+i.titulo:i.titulo)} · ${br(i.date)}</p><div class="mfoot"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn rust" data-confirm="${esc(id)}">Excluir</button></div>`)}
+
+/* ---------- ideias ---------- */
+function bankIdea(b,date){return{id:uid(),kind:'idea',date,sel:false,criado:Date.now(),fonte:'banco',universo:UNIV[b.u],titulo:b.titulo,gancho:b.gancho,formato:b.formato,pilar:PILARES[b.pilar],angulo:b.angulo,cenas:b.cenas.slice(),cta:b.cta,objetivo:b.objetivo,meta:b.meta}}
+function fromBank(date,univ,n=3){
+  const used=new Set(all().filter(i=>i.kind==='idea').map(i=>i.titulo));
+  let pool=BANK.filter(b=>!univ||UNIV[b.u]===univ);
+  if(!pool.length)pool=BANK.slice();
+  let fresh=pool.filter(b=>!used.has(b.titulo));
+  const today=onDay(date).filter(i=>i.kind==='idea').map(i=>i.titulo);
+  if(fresh.length<n)fresh=fresh.concat(pool.filter(b=>used.has(b.titulo)&&!today.includes(b.titulo)));
+  const seed=kParse(date)/864e5;
+  const out=[];for(let j=0;j<fresh.length&&out.length<n;j++)out.push(fresh[(j+seed)%fresh.length]);
+  return[...new Set(out)].map(b=>bankIdea(b,date));
+}
+async function genIdeas(){
+  if(genBusy)return;const date=S.sel,univ=S.univ;
+  let made=[];genBusy=true;renderIdeas();
+  try{
+    const sample=aiReady;
+    if(sample){
+      const prev=onDay(date).filter(i=>i.kind==='idea').map(i=>i.titulo);
+      const prompt=`Você cria ideias de conteúdo para Bia Sobrinho, criadora UGC em Brasília que produz para marcas de beleza, casa, alimentação e lifestyle. Promessa: "Transformo briefing em conversa, não em publi." Assinatura: visão estratégica da Administração, papo de amiga. Formanda em Administração, TCC sobre marca pessoal na Creator Economy. Meta: chegar a 30 mil seguidores.
+Tom: adulto, divertido, próximo, espontâneo, engraçado e com autoridade. Nada infantil, nada de frase motivacional genérica, nada corporativo. Comece por situações reconhecíveis do cotidiano, use humor e observação, crie curiosidade, traduza conceitos estratégicos em exemplos práticos, evite cara de anúncio disfarçado. Não afirme que algo é tendência atual nem cite números, estatísticas, marcas reais ou resultados.
+Universo ${univ?`obrigatório: "${univ}"`:`: escolha entre ${UNIV.join('; ')}`}.
+Evite repetir: ${prev.join(' | ')||'nenhuma'}.
+Responda só com JSON: um array de 3 objetos com as chaves: universo, titulo, gancho (frase de abertura falada), formato ("Reels","Carrossel" ou "Stories"), pilar (exatamente um de: ${PILARES.map(p=>`"${p}"`).join(', ')}), angulo (como desenvolver, 1 a 2 frases), cenas (array de exatamente 5 strings na ordem: gancho, desenvolvimento, virada, prova, CTA), cta, objetivo (objetivo estratégico), meta (como a ideia ajuda a chegar a 30 mil seguidores). Tudo em português brasileiro.`;
+      const v=await sample.json(prompt,{modelTier:'default'});
+      const arr=Array.isArray(v)?v:Array.isArray(v?.ideias)?v.ideias:[];
+      const S_=x=>typeof x==='string'?x.trim().slice(0,600):'';
+      made=arr.slice(0,3).map(o=>({id:uid(),kind:'idea',date,sel:false,criado:Date.now(),fonte:'ia',universo:S_(o.universo)||univ,titulo:S_(o.titulo),gancho:S_(o.gancho),formato:['Reels','Carrossel','Stories'].includes(o.formato)?o.formato:'Reels',pilar:PILARES.includes(o.pilar)?o.pilar:PILARES[0],angulo:S_(o.angulo),cenas:Array.isArray(o.cenas)?o.cenas.slice(0,5).map(S_):[],cta:S_(o.cta),objetivo:S_(o.objetivo),meta:S_(o.meta)})).filter(o=>o.titulo&&o.gancho);
+    }
+  }catch(e){if(e&&e.code==='not_granted')aiReady=null;made=[]}
+  let note='';
+  if(!made.length){made=fromBank(date,univ);note=aiReady?' (IA indisponível agora, usei o banco interno)':''}
+  genBusy=false;
+  for(const it of made)put(it);
+  toast(made.length?`${made.length} ideias adicionadas em ${brShort(date)}${note}.`:'Não encontrei ideias novas para esse universo.');
+}
+function convert(id){
+  const i=items[id];if(!i)return;
+  const steps=['Gancho','Desenvolvimento','Virada','Prova','CTA'];
+  const obs=`Gancho: ${i.gancho}\n\nÂngulo: ${i.angulo}\n\nDecupagem:\n${(i.cenas||[]).map((c,n)=>`- ${steps[n]||'Cena'}: ${c}`).join('\n')}\n\nCTA: ${i.cta}\nObjetivo: ${i.objetivo}`;
+  const fm={Reels:'Reels',Carrossel:'Carrossel',Stories:'Stories'}[i.formato]||'Reels';
+  const p={id:uid(),kind:'post',criado:Date.now(),titulo:i.titulo,date:i.date,hora:'',plataforma:'Instagram',formato:fm,pilar:i.pilar,status:'Ideia',legenda:'',obs,...(i.exemplo?{exemplo:true}:{})};
+  put(p);put({...i,postId:p.id,sel:true});
+  toast('Ideia virou postagem planejada. Gancho, ângulo e decupagem estão nas observações.');
+}
+
+/* ---------- exemplos ---------- */
+function loadExamples(){
+  const d=n=>addDays(NOW.date,n),c=Date.now();
+  const ex=[
+    {kind:'ent',marca:'Marca exemplo de skincare',campanha:'Lançamento de hidratante',titulo:'Reels de rotina noturna',date:d(2),prazo:d(3),inicio:'14:00',fim:'16:00',formato:'Reels',status:'producao',link:'',obs:'Briefing pede situação real de pele ressecada no fim do dia.'},
+    {kind:'ent',marca:'Marca exemplo de casa',campanha:'Organizadores',titulo:'3 fotos + 1 Stories',date:d(5),prazo:'',inicio:'',fim:'',formato:'Fotos',status:'briefing',link:'',obs:''},
+    {kind:'atv',titulo:'Mentoria de TCC',tipo:'Mentoria',date:d(0),inicio:'19:00',fim:'',local:'Online',obs:'',done:false},
+    {kind:'atv',titulo:'Gravar takes da rotina noturna',tipo:'Gravação',date:d(1),inicio:'09:00',fim:'11:30',local:'Casa',obs:'Luz da janela até 11h.',done:false},
+    {kind:'atv',titulo:'Reunião com assessoria',tipo:'Reunião',date:d(1),inicio:'10:30',fim:'',local:'',obs:'Sobreposta à gravação de propósito: o cálculo conta só uma vez.',done:false},
+    {kind:'atv',titulo:'Academia',tipo:'Pessoal',date:d(1),inicio:'',fim:'',local:'',obs:'',done:false},
+    {kind:'post',titulo:'Skincare de quem acorda atrasada',date:d(3),hora:'18:30',plataforma:'Instagram e TikTok',formato:'Reels',pilar:PILARES[0],status:'Roteirizado',legenda:'',obs:''}
+  ].map(x=>({...x,id:uid(),criado:c,exemplo:true}));
+  const idea={...bankIdea(BANK[0],d(1)),sel:true,exemplo:true};
+  for(const it of [...ex,idea])put(it);
+  toast('Exemplos carregados. Remova quando quiser no rodapé.');
+}
+function removeExamples(){const ex=all().filter(i=>i.exemplo);for(const i of ex)del(i.id);toast(`${ex.length} exemplos removidos.`,()=>{for(const i of ex)put(i)})}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-day]');if(!b||b.closest('#mod'))return;
+  const ds=b.dataset;
+  if(ds.f){S.f=ds.f;saveUI();render();return}
+  if(ds.v){S.v=ds.v;saveUI();render();return}
+  if(ds.day){S.sel=ds.day;render();if(window.innerWidth<900&&!b.classList.contains('day')&&!b.classList.contains('mc'))$('dayPanel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+  if(ds.win){const[s,en]=ds.win.split('-').map(Number);newItem('atv',{date:S.sel,inicio:hhmm(s),fim:hhmm(en)});return}
+  if(ds.new){newItem(S.f==='ent'?'ent':S.f==='post'?'post':'atv',{date:ds.new});return}
+  if(ds.edit){editItem(ds.edit);return}
+  if(ds.move){moveItem(ds.move);return}
+  if(ds.del){askDelete(ds.del);return}
+  if(ds.done){const i=items[ds.done];if(i){put({...i,done:!i.done});toast(i.done?'Atividade reaberta.':'Atividade feita.')}return}
+  if(ds.deliver){const i=items[ds.deliver];if(i){const prev=i.status;put({...i,status:'entregue'});toast('Entrega marcada como entregue.',()=>put({...items[i.id],status:prev}))}return}
+  if(ds.sel){const i=items[ds.sel];if(i){put({...i,sel:!i.sel});toast(i.sel?'Ideia desselecionada.':'Ideia selecionada. Ela aparece no calendário com o losango.')}return}
+  if(ds.conv){convert(ds.conv);return}
+  if(b.id==='genBtn'){genIdeas();return}
+  if(b.id==='addBtn'){newItem(S.f==='ent'?'ent':S.f==='post'?'post':'atv',{date:S.sel});return}
+  if(b.id==='todayBtn'){S.sel=nowBR().date;render();return}
+  if(b.id==='prev'||b.id==='next'){const s=b.id==='prev'?-1:1;
+    if(S.v==='mes'){const[y,m,d]=S.sel.split('-').map(Number);const nm=new Date(Date.UTC(y,m-1+s,1));const last=new Date(Date.UTC(nm.getUTCFullYear(),nm.getUTCMonth()+1,0)).getUTCDate();S.sel=`${nm.getUTCFullYear()}-${pad(nm.getUTCMonth()+1)}-${pad(Math.min(d,last))}`}
+    else S.sel=addDays(S.sel,7*s);render();return}
+  if(b.id==='addEx'){loadExamples();return}
+  if(b.id==='rmEx'){removeExamples();return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.st){const i=items[t.dataset.st];if(i){put({...i,status:t.value});toast('Status atualizado.')}}
+  if(t.id==='univ')S.univ=t.value;
+});
+function saveUI(){try{localStorage.setItem('calendario-bia-ui',JSON.stringify({f:S.f,v:S.v}))}catch(e){}}
+setInterval(()=>{const n=nowBR();if(n.date!==NOW.date||n.min!==NOW.min){if($('ov').hidden&&!document.activeElement?.matches?.('select'))render()}},60000);
+
+render();
+/* ---------- backup ---------- */
+function lastBk(){try{return +localStorage.getItem(LS_BK)||0}catch(e){return 0}}
+function renderNudge(){
+  const n=all().filter(i=>!i.exemplo).length,lb=lastBk(),d=lb?Math.floor((Date.now()-lb)/864e5):0;
+  const show=n>=5&&(!lb||d>=7);$('nudge').hidden=!show;
+  if(show)$('nudgeTxt').textContent=lb?`Seu último backup foi há ${d} dias. Vale fazer outro.`:'Você ainda não fez backup. Se o navegador for limpo ou o celular trocado, os dados se perdem.';
+}
+function brTime(ms){const f=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});return f.format(new Date(ms))}
+function backupModal(){
+  const lb=lastBk();
+  openModal(`<h2 id="mTitle">Backup dos dados</h2>
+  <p class="small" style="margin-bottom:12px">Os dados ficam só neste aparelho. Exporte um backup de vez em quando e guarde no Drive, no e-mail ou no WhatsApp. Para passar tudo para outro celular ou computador, exporte aqui e importe lá.</p>
+  <div class="mfoot" style="justify-content:flex-start;margin-top:0"><button type="button" class="btn pri" id="expBtn" data-focus>Exportar backup (${all().length} itens)</button>
+  <label class="btn" for="impFile" style="flex-direction:row;font-size:14px">Importar backup<input type="file" id="impFile" accept="application/json,.json" hidden></label></div>
+  <p class="small muted" style="margin-top:10px">${lb?'Último backup: '+brTime(lb):'Nenhum backup feito ainda.'}</p><p class="err" id="ferr"></p>
+  <div class="mfoot"><button type="button" class="btn ghost" data-close>Fechar</button></div>`);
+}
+async function exportData(){
+  const data={app:'UGCControl',versao:1,exportadoEm:new Date().toISOString(),itens:Object.values(items)};
+  const name=`ugccontrol-backup-${NOW.date}.json`;
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const done=()=>{try{localStorage.setItem(LS_BK,String(Date.now()))}catch(e){}closeModal();renderNudge();toast('Backup exportado. Guarde o arquivo num lugar seguro.')};
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'Backup UGCControl'});done();return}catch(e){if(e&&e.name==='AbortError')return}
+    }
+  }catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);done();
+}
+let pendingImport=null;
+async function importFile(f){
+  try{
+    const d=JSON.parse(await f.text());
+    const arr=Array.isArray(d)?d:d&&Array.isArray(d.itens)?d.itens:null;if(!arr)throw 0;
+    const valid=arr.filter(i=>i&&typeof i==='object'&&typeof i.id==='string'&&['atv','ent','post','idea'].includes(i.kind)&&/^\d{4}-\d{2}-\d{2}$/.test(i.date||''));
+    if(!valid.length)throw 0;
+    pendingImport=valid;
+    openModal(`<h2 id="mTitle">Importar backup</h2><p>O arquivo tem ${valid.length} itens. Este aparelho tem ${all().length}.</p>
+    <p class="small muted" style="margin-top:6px">Juntar mantém tudo e, quando o mesmo item existe nos dois, fica a versão mais recente. Substituir apaga o que está aqui e deixa só o backup.</p>
+    <div class="mfoot"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn" id="impRep">Substituir tudo</button><button type="button" class="btn pri" id="impMerge" data-focus>Juntar</button></div>`);
+  }catch(e){const er=$('ferr');if(er)er.textContent='Esse arquivo não parece um backup do UGCControl.'}
+}
+function applyImport(replace){
+  const old={...items};
+  const n=replace?{}:{...items};
+  for(const it of pendingImport){const cur=n[it.id];if(!cur||(+it.upd||0)>=(+cur.upd||0))n[it.id]=it}
+  items=n;pendingImport=null;persistLocal();closeModal();render();
+  toast(replace?'Backup restaurado.':'Backup importado e juntado.',()=>{items=old;persistLocal();render()});
+}
+$('mod').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='expBtn')exportData();
+  if(b.id==='impMerge')applyImport(false);
+  if(b.id==='impRep')applyImport(true);
+});
+$('mod').addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0])importFile(e.target.files[0])});
+$('bkBtn').addEventListener('click',backupModal);
+$('nudgeBtn').addEventListener('click',backupModal);
+
+/* ---------- instalar no celular ---------- */
+let instEvt=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!standalone&&isIOS)$('instBtn').hidden=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('instBtn').hidden=false});
+window.addEventListener('appinstalled',()=>{$('instBtn').hidden=true;toast('UGCControl instalado.')});
+$('instBtn').addEventListener('click',async()=>{
+  if(instEvt){instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;$('instBtn').hidden=true;return}
+  openModal(`<h2 id="mTitle">Instalar no iPhone</h2><ol style="padding-left:20px;margin:0 0 8px"><li>Abra este link no Safari.</li><li>Toque no botão Compartilhar (quadrado com seta para cima).</li><li>Escolha “Adicionar à Tela de Início” e confirme.</li></ol><p class="small muted">O UGCControl passa a abrir como app, inclusive sem internet. Os dados continuam neste aparelho.</p><div class="mfoot"><button type="button" class="btn pri" data-close data-focus>Entendi</button></div>`);
+});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+}
+</script>
+</body>
+</html>
