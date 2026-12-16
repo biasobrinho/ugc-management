@@ -1,5 +1,5 @@
 /* perf.js — Performance: publicações, métricas, cálculos, análises e relatórios */
-import {D,list,get,save,remove,restore,setCfg,uid,esc,br,brShort,today,isKey,addDays,daysBetween,monthKey,monthLabel,norm,num,pct,OBJETIVOS,POST_F,POST_P,ABORD,GANCHO_CAT,MOMENTOS,kFrom} from './core.js';
+import {D,list,get,save,remove,restore,setCfg,uid,esc,br,brShort,today,isKey,addDays,daysBetween,monthKey,monthLabel,norm,num,pct,OBJETIVOS,POST_F,POST_P,ABORD,GANCHO_CAT,MOMENTOS,kFrom,pl} from './core.js';
 import {openForm,openModal,closeModal,confirmBox,toast,tag,ex,empty,linkOut,stat,bars,ic,$} from './ui.js';
 import {A,go,U,setU} from './nav.js';
 import {head} from './jobs.js';
@@ -217,14 +217,14 @@ export function viewPerformance(arg){
     (ps.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Publicação</th><th>Data</th><th>Pilar · formato</th><th>Medições</th><th>Alcance</th><th>Engajamento</th><th>% assistido</th></tr></thead><tbody>${ps.map(p=>{const m=latest(p),c=calc(p,m);return`<tr class="click" data-a="go" data-r="pub" data-arg="${p.id}"><td><b>${esc(p.nome)}</b>${ex(p)}<br><span class="small muted">${esc(p.plataforma)}</span></td><td>${br(p.date)}</td><td>${esc(p.pilar||'—')} · ${esc(p.formato)}</td><td>${(p.medicoes||[]).length}</td><td>${num(c.alcance)}</td><td>${pct(c.eng)}</td><td>${pct(c.pctA)}</td></tr>`}).join('')}</tbody></table></div>`:empty('Nenhuma publicação cadastrada. Registre o que foi ao ar e as métricas em 24 horas, 7 dias e 30 dias.','<button class="btn pri" data-a="newPub">Cadastrar publicação</button>'));
   }
   else if(sub==='exp')body=viewExp();else if(sub==='comparar')body=comparar();else if(sub==='relatorios')body=relatorios();else if(sub==='estrategia')body=estrategia();else body=inteligencia();
-  return head('Performance',`${list('publicacoes').length} publicação(ões) registrada(s)`,`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+perfKPIs()+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
+  return head('Performance',pl(list('publicacoes').length,'publicação registrada','publicações registradas'),`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+perfKPIs()+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
 }
 /* KPIs do topo: médias da última medição de cada publicação, só com dados registrados */
 function perfKPIs(){
   const ps=pubsWithData(),cs=ps.map(p=>calc(p,latest(p))),avg=k=>{const v=cs.map(c=>c[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   const seg=list('seguidores').filter(s=>isKey(s.data)&&s.total!=null).sort((a,b)=>a.data.localeCompare(b.data)),ult=seg[seg.length-1];
   const kp=(i,v,l,sub)=>`<div class="kpi"><span class="ic">${ic(i,20)}</span><b>${v}</b><span>${l}</span><small>${sub}</small></div>`;
-  const n=ps.length,base=n?`média de ${n} ${n>1?'publicações':'publicação'}`:'sem métricas registradas';
+  const n=ps.length,base=n?`média de ${pl(n,'publicação','publicações')}`:'sem métricas registradas';
   return`<div class="kpis">${kp('eye',num(avg('alcance')),'Alcance médio',base)}${kp('heart',pct(avg('eng')),'Engajamento médio',base)}${kp('play',pct(avg('pctA')),'% assistido médio',base)}${kp('users',ult?num(ult.total):'—','Seguidores',ult?`${esc(ult.plataforma||'')} em ${br(ult.data)}`:'registre em Estratégia e meta')}</div>`;
 }
 /* ================= EXPERIMENTOS (ciclos de teste) ================= */

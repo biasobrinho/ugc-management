@@ -734,3 +734,81 @@ h1{color:var(--ameixa)}
 .legend .sw.p{background:#E6B9A8}
 .insight{border-left-color:var(--ferrugem)}
 .kvl b{color:var(--ameixa)}
+
+/* ===== v6: menos template — marca no menu, seções soltas, cor só com significado ===== */
+/* menu em ameixa sólido */
+#side{background:var(--ameixa);border-right:0;color:#F3ECEF}
+.brand b{color:#fff;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+.brand span{color:#D99A82;font-weight:500}
+#nav a{color:#E6D9DF;font-weight:500}
+#nav a .ic{color:#B9A2AE}
+#nav a:hover{background:rgba(255,255,255,.06)}
+#nav a:hover .ic{color:#fff}
+#nav a[aria-current=page]{background:rgba(255,255,255,.09);color:#fff;box-shadow:inset 3px 0 0 var(--ferrugem);font-weight:600}
+#nav a[aria-current=page] .ic{color:#fff}
+#saveSt{color:#B9A2AE;border-top-color:rgba(255,255,255,.12)}
+/* seções sem caixa: título + linha */
+.panel{border:0;background:transparent;padding:0;margin-bottom:34px;border-radius:0}
+.panel>.ph,.panel>h2{border-bottom:1px solid var(--cafe);padding-bottom:8px;margin-bottom:6px}
+.panel>.ph h2,.panel>h2{color:var(--cafe);font-size:.95rem;font-weight:700}
+.calside .panel,.rprev,.panel.welcome{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg)}
+.calside .panel>.ph,.rprev>.ph{border-bottom-color:var(--line)}
+.grph{color:var(--cafe);font-size:.95rem;font-weight:700;margin-bottom:10px}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--ferrugem);color:#fff;font-size:.7rem;text-align:center;vertical-align:2px;margin-left:4px}
+/* resumo executivo: números grandes, sem fios coloridos */
+.kpis{border:0;border-top:1px solid var(--cafe);border-bottom:1px solid var(--line);border-radius:0;margin-bottom:34px}
+.kpi{box-shadow:none;padding:14px 18px 14px 0;background:transparent}
+.kpi+.kpi{padding-left:18px}
+.kpi span{color:var(--muted)!important;font-size:.74rem}
+.kpi b{font-size:1.75rem;font-weight:700;color:var(--ameixa);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi.late b{color:var(--ferrugem)}
+.kpi small{color:var(--muted)}
+button.kpi:hover{background:transparent}button.kpi:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.stats .stat span{color:var(--muted)}
+/* listas: data à esquerda, como agenda */
+.plist li{border-bottom:1px solid var(--line)}
+.arow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;width:100%;text-align:left;background:none;border:0;padding:10px 0;cursor:pointer;color:var(--cafe);font:inherit}
+.arow:hover .d b{color:var(--ameixa);text-decoration:underline;text-underline-offset:3px}
+.arow .when{font-size:.8rem;font-weight:700;color:var(--cafe)}
+.arow .when small{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
+.arow.now .when{color:var(--ferrugem)}.arow.late .when{color:var(--late)}
+.arow .d b{display:block;font-weight:500;font-size:.86rem}
+.arow .d small{color:var(--muted);font-size:.74rem}
+.alist{list-style:none;margin:0;padding:0}
+.alist li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:9px 0}
+.alist .lrow{flex:1;display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:var(--cafe)}
+.alist .k{font-size:.74rem;font-weight:600;color:var(--muted)}
+.alist li.late .k{color:var(--ferrugem)}
+.alist .t{font-size:.86rem}
+.alist .lrow:hover .t{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:620px){.alist .lrow{grid-template-columns:1fr;gap:2px}.arow{grid-template-columns:70px minmax(0,1fr)}}
+/* datas importantes: linha simples */
+.dpanel{border:0!important;padding:0!important}
+.dates{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+.dates b{color:var(--cafe)}.dates>b{color:var(--cafe)}
+/* tabela do mês: grupo em texto, sem faixa colorida */
+.mtab tr.grp th{background:transparent;color:var(--ameixa)!important;font-weight:700!important;padding-top:16px;border-bottom:1px solid var(--line)}
+/* quadros: colunas neutras; cor só em concluído */
+.kcol,.kcol.f1,.kcol.f2,.kcol.f3,.kcol.f4,.kcol.f5,.kcol.f6{background:#F6F6F7!important;border-top:0;border-radius:var(--rs)}
+.kcol>h3{color:var(--cafe)}
+.kcol.f6>h3{color:var(--oliva)}
+.kcol .empty-col{color:var(--faint)}
+.hint{margin-top:2px}
+/* abas e seletores: ameixa só no estado ativo */
+.tabs button[aria-selected=true]{color:var(--ameixa);border-bottom-color:var(--ameixa)}
+.seg button[aria-pressed=true]{background:var(--ameixa);color:#fff}
+.chip[aria-pressed=true]{background:var(--ameixa)!important;color:#fff!important;border-color:var(--ameixa)!important}
+/* planner e outros tons */
+.pday h3{background:transparent;color:var(--cafe);border-bottom:1px solid var(--line);padding:10px 0 6px}
+.pday.today h3{background:transparent}
+.plist2{border:0;border-top:1px solid var(--cafe);border-radius:0}
+.pitem{padding:10px 0}
+.pday{border-bottom:0}
+.selo{background:var(--bg2);color:var(--muted)}
+.dper{background:var(--bg2)}
+.tg .hd.today{background:transparent}.tg .hd.today .dn{color:var(--ferrugem)}
+.tg .hd[aria-pressed=true]{background:var(--t-ameixa)}
+.kvl b{color:var(--cafe)}
+h1{color:var(--cafe);font-weight:700;font-size:1.5rem;letter-spacing:-.02em}
+.alist li.soon .k{color:var(--ferrugem)}
+@media (max-width:860px){.kpi,.kpi+.kpi{padding:12px 12px}.kpi:nth-child(odd){padding-left:0}.kpi b{font-size:1.3rem;white-space:normal}}

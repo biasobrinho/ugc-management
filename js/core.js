@@ -40,6 +40,7 @@ export const ATV_T=['Reunião','Mentoria','Gravação','Edição','Evento','Comp
 export const POST_ST=['Ideia','Planejado','Roteirizado','Gravado','Editado','Agendado','Publicado','Cancelado'];
 export const POST_F=['Reels','Carrossel','Stories','Vídeo','Foto','Live'];
 export const POST_P=['Instagram','TikTok','Instagram e TikTok','YouTube'];
+export const pl=(n,um,varios)=>`${n} ${n===1?um:varios}`;
 export const OBJETIVOS=['Atrair empresas (clientes)','Atrair UGCs (consultoria)','Posicionamento'];
 /* objetivos antigos → os três atuais (decisão do usuário em 16/12/2026) */
 const OBJ_OLD={'Portfólio':'Atrair empresas (clientes)','Relacionamento com marcas':'Atrair empresas (clientes)','Conversão':'Atrair empresas (clientes)','Educação':'Atrair UGCs (consultoria)','Autoridade':'Posicionamento','Conexão':'Posicionamento','Alcance':'Posicionamento'};

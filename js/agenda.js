@@ -1,6 +1,6 @@
 /* agenda.js — Calendário, Abordagem (CRM) e Planner de conteúdo */
 import {D,list,get,save,remove,restore,uid,esc,br,brShort,today,nowBR,isKey,norm,addDays,dow,kParse,kFrom,tmin,hhmm,dur,pad,daysBetween,monthKey,monthLabel,
- DW,DWS,MES,ATV_T,POST_ST,POST_F,POST_P,OBJETIVOS,IDEA_ST,PROSP_ST,CANAIS,MODELO_T,BANK,UNIV,empNome,jobNome,entAberta,dueInfo,ideaSel} from './core.js';
+ DW,DWS,MES,ATV_T,POST_ST,POST_F,POST_P,OBJETIVOS,IDEA_ST,PROSP_ST,CANAIS,MODELO_T,BANK,UNIV,empNome,jobNome,entAberta,dueInfo,ideaSel,pl} from './core.js';
 import {openForm,openModal,closeModal,confirmBox,toast,tag,ex,empty,linkOut,stat,bars,ic,copyText,$} from './ui.js';
 import {A,R,go,U,setU,rerender} from './nav.js';
 import {head,editEmpresa,editJob,editEntrega,contatoRow} from './jobs.js';
@@ -158,7 +158,7 @@ export function viewAbordagem(){
   else if(sub==='lista'){const q=norm(U('crmQ',''));const es=ps.filter(e=>!q||norm(e.nome+' '+e.segmento).includes(q));body=`<div class="filters"><input type="search" placeholder="Buscar" value="${esc(U('crmQ',''))}" data-f="crmQ" aria-label="Buscar empresas em prospecção"></div>`+(es.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Empresa</th><th>Status</th><th>Último contato</th><th>Próximo follow-up</th></tr></thead><tbody>${es.map(e=>{const cs=list('contatos').filter(c=>c.empresaId===e.id).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const fu=cs.filter(c=>c.followup&&!c.feito).map(c=>c.followup).sort()[0];return`<tr class="click" data-a="openEmpresa" data-id="${e.id}"><td><b>${esc(e.nome)}</b>${ex(e)}</td><td>${esc(e.pStatus)}</td><td>${br(cs[0]?.data)}</td><td>${fu?`${br(fu)} ${tag(dueInfo(fu).t,dueInfo(fu).cls)}`:'—'}</td></tr>`}).join('')}</tbody></table></div>`:empty('Nada encontrado.'))}
   else if(sub==='follow'){const fs=list('contatos').filter(c=>c.followup&&!c.feito).sort((a,b)=>a.followup.localeCompare(b.followup));body=fs.length?fs.map(c=>`<div class="panel tight"><b><a href="#empresa/${c.empresaId}">${esc(empNome(c.empresaId))}</a></b>${contatoRow(c)}</div>`).join(''):empty('Nenhum follow-up pendente.')}
   else body=viewModelos();
-  return head('Abordagem',`${k.prospectadas} empresa(s) em prospecção · ${k.negoc} em negociação`,`<button class="btn" data-a="newContato">Registrar contato</button><button class="btn pri" data-a="newProsp">${ic('plus',18)} Empresa</button>`)+
+  return head('Abordagem',`${pl(k.prospectadas,'marca em prospecção','marcas em prospecção')} · ${k.negoc} em negociação`,`<button class="btn" data-a="newContato">Registrar contato</button><button class="btn pri" data-a="newProsp">${ic('plus',18)} Empresa</button>`)+
   `<div class="stats">${stat(k.prospectadas,'empresas prospectadas')}${stat(k.abordagens,'abordagens realizadas','','Contatos registrados')}${stat(pc(k.taxaResp),'taxa de resposta','','Empresas com alguma resposta ÷ empresas contatadas')}${stat(k.propostas,'propostas enviadas')}${stat(pc(k.conversao),'conversão em jobs','ok','Empresas com job fechado ÷ empresas contatadas')}${stat(k.potencial?k.potencial.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—','em negociação','','Soma do valor potencial em negociação ou proposta enviada')}</div>`+
   `<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="crmSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
 }
@@ -208,7 +208,7 @@ function distribuicao(ps){
   return{pc,oc};
 }
 function recomendacoes(ps){
-  const out=[];const n=ps.length;if(n<4){out.push(`Com ${n} postagem(ns) no período, ainda é cedo para falar em desequilíbrio. As leituras abaixo valem a partir de 4 postagens.`);return out}
+  const out=[];const n=ps.length;if(n<4){out.push(`Com ${pl(n,'post','posts')} no período ainda não dá para falar em equilíbrio. Isso aparece a partir de 4.`);return out}
   const{pc,oc}=distribuicao(ps);
   for(const[pl,c]of Object.entries(pc))if(c/n>.5)out.push(`“${pl}” concentra ${Math.round(c/n*100)}% das postagens. Se não for intencional, distribua melhor.`);
   if(!oc['Atrair empresas (clientes)'])out.push('Nenhum conteúdo para atrair empresas no período: é o que ajuda diretamente na prospecção de jobs.');
@@ -238,17 +238,17 @@ export function viewPlanner(){
     const pv=ps.filter(p=>p.status!=='Cancelado'),{oc}=distribuicao(pv);
     const row=p=>{const rot=p.roteiroId&&get('roteiros',p.roteiroId);return`<article class="pitem${p.status==='Publicado'?' done':''}" data-a="editPost" data-id="${p.id}" tabindex="0">
       <div class="pt1"><span class="ph1">${p.hora?esc(p.hora):'—'}</span><div class="pmain"><b>${esc(p.titulo)}${ex(p)}</b><span class="pmeta">${esc(p.plataforma||'')} · ${esc(p.formato||'')}${p.objetivo?' · '+esc(p.objetivo):''}${p.pilar?' · '+esc(p.pilar):''}</span></div><select class="st" data-a="postSt" data-id="${p.id}" aria-label="Status">${POST_ST.map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select></div>
-      ${p.tema||p.legenda||rot?`<div class="pdesc">${p.tema?`<p><span>Tema</span>${esc(p.tema)}</p>`:''}${p.legenda?`<p><span>Legenda</span>${esc(p.legenda.length>240?p.legenda.slice(0,240)+'…':p.legenda)}</p>`:''}${rot?`<p><span>Roteiro</span>${esc(rot.titulo)}</p>`:''}</div>`:'<p class="pdesc muted small">Sem descrição. Abra para preencher tema e legenda.</p>'}</article>`};
+      ${p.tema||p.legenda||rot?`<div class="pdesc">${p.tema?`<p><span>Tema</span>${esc(p.tema)}</p>`:''}${p.legenda?`<p><span>Legenda</span>${esc(p.legenda.length>240?p.legenda.slice(0,240)+'…':p.legenda)}</p>`:''}${rot?`<p><span>Roteiro</span>${esc(rot.titulo)}</p>`:''}</div>`:'<p class="pdesc muted small">Falta tema e legenda.</p>'}</article>`};
     const days=[];for(let k=from;k<=to;k=addDays(k,1))days.push(k);
     const lst=`<div class="plist2">${days.map(k=>{const dp=ps.filter(p=>p.date===k);return`<section class="pday${k===N.date?' today':''}"><h3><span>${DW[dow(k)].replace(/^./,c=>c.toUpperCase())}, ${brShort(k)}${k===N.date?' · hoje':''}</span><button class="linkb" data-a="newPost" data-d="${k}">+ postagem</button></h3>${dp.map(row).join('')}</section>`}).join('')}</div>`;
     const step=sub==='semana'?7:15;
     const nav=`<span class="nav3"><button class="btn sm" data-a="plNav" data-s="-${step}" aria-label="Anterior">‹</button><button class="btn sm" data-a="setU" data-k="plRef" data-v="${N.date}">Hoje</button><button class="btn sm" data-a="plNav" data-s="${step}" aria-label="Próximo">›</button></span>`;
     body=`<div class="toolbar"><h2>${esc(label)}</h2>${nav}<select data-f="plObj" aria-label="Objetivo"><option value="">Todos os objetivos</option>${OBJETIVOS.map(x=>`<option${x===fo?' selected':''}>${esc(x)}</option>`).join('')}</select><select data-f="plSt" aria-label="Status"><option value="">Todos os status</option>${POST_ST.map(x=>`<option${x===fs?' selected':''}>${x}</option>`).join('')}</select></div>
-    <div class="cols2 wide-l plan"><div>${lst}${semData.length?`<details class="crit"><summary>${semData.length} postagem(ns) ainda sem data</summary>${semData.map(row).join('')}</details>`:''}</div>
-    <div><section class="panel"><h2>Distribuição por objetivo</h2>${pv.length?bars(OBJETIVOS.map((l,i)=>({l,v:oc[l]||0,c:['#3A1F2D','#B8502F','#626B4A'][i]})).concat(oc['Sem objetivo']?[{l:'Sem objetivo',v:oc['Sem objetivo']}]:[])):'<p class="small muted">Sem postagens no período.</p>'}</section>
-    <section class="panel"><h2>Leitura do período</h2><ul class="recs">${recomendacoes(pv).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section></div></div>`;
+    <div class="cols2 wide-l plan"><div>${lst}${semData.length?`<details class="crit"><summary>${semData.length} sem data</summary>${semData.map(row).join('')}</details>`:''}</div>
+    <div><section class="panel"><h2>Posts por objetivo</h2>${pv.length?bars(OBJETIVOS.map((l,i)=>({l,v:oc[l]||0,c:['#3A1F2D','#B8502F','#626B4A'][i]})).concat(oc['Sem objetivo']?[{l:'Sem objetivo',v:oc['Sem objetivo']}]:[])):'<p class="small muted">Sem postagens no período.</p>'}</section>
+    <section class="panel"><h2>Equilíbrio</h2><ul class="recs">${recomendacoes(pv).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section></div></div>`;
   }
-  return head('Planner de conteúdo',`${list('posts').filter(p=>p.status!=='Publicado'&&p.status!=='Cancelado').length} postagem(ns) por publicar · ${list('ideias').filter(i=>i.status!=='Virou postagem').length} ideia(s) no backlog`,`<button class="btn" data-a="genIdeas">Gerar ideias</button><button class="btn pri" data-a="newPost">${ic('plus',18)} Postagem</button>`)+
+  return head('Planner de conteúdo',`${pl(list('posts').filter(p=>p.status!=='Publicado'&&p.status!=='Cancelado').length,'post por publicar','posts por publicar')} · ${pl(list('ideias').filter(i=>i.status!=='Virou postagem').length,'ideia guardada','ideias guardadas')}`,`<button class="btn" data-a="genIdeas">Gerar ideias</button><button class="btn pri" data-a="newPost">${ic('plus',18)} Postagem</button>`)+
   `<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="plSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
 }
 function viewIdeias(){

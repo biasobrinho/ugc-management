@@ -1,5 +1,5 @@
 /* criacao.js — Briefings, análise estratégica, abordagens, ganchos e roteiros */
-import {D,list,get,save,remove,restore,uid,esc,br,today,norm,isKey,ABORD,GANCHO_CAT,CTA_OBJ,ROT_ST,ETAPAS_ROT,POST_F,empNome,jobNome} from './core.js';
+import {D,list,get,save,remove,restore,uid,esc,br,today,norm,isKey,ABORD,GANCHO_CAT,CTA_OBJ,ROT_ST,ETAPAS_ROT,POST_F,empNome,jobNome,pl} from './core.js';
 import {openForm,openModal,closeModal,confirmBox,toast,tag,ex,empty,linkOut,ic,histHtml,copyText,formHtml,readFields,$} from './ui.js';
 import {A,R,go,U,setU,rerender} from './nav.js';
 import {head} from './jobs.js';
@@ -151,7 +151,7 @@ export function viewCriacao(){
     body=`<div class="toolbar"><select data-f="gcCat" aria-label="Categoria"><option value="">Todas as categorias</option>${GANCHO_CAT.map(c=>`<option${c===fc?' selected':''}>${c}</option>`).join('')}</select><button class="btn pri" data-a="newGancho">${ic('plus',16)} Gancho</button></div>`+
     (gs.length?`<div class="cards">${gs.map(g=>`<article class="card"><span class="selo soft">${esc(g.categoria||'Gancho')}</span>${ex(g)}<p class="hook">“${esc(g.texto)}”</p>${g.obs?`<p class="meta">${esc(g.obs)}</p>`:''}<p class="meta">${g.roteiroId&&get('roteiros',g.roteiroId)?`Usado em <a href="#roteiro/${g.roteiroId}">${esc(get('roteiros',g.roteiroId).titulo)}</a>`:'Não associado a roteiro'}</p><div class="acts"><button class="btn sm" data-a="copyGancho" data-id="${g.id}">${ic('copy',16)} Copiar</button><button class="btn sm ghost" data-a="editGancho" data-id="${g.id}">Editar</button></div></article>`).join('')}</div>`:empty('Banco de ganchos vazio.'));
   }
-  return head('Criação',`${list('roteiros').length} roteiro(s) · ${list('briefings').length} briefing(s)`,`<button class="btn" data-a="newBriefing">Novo briefing</button><button class="btn pri" data-a="newRoteiro">${ic('plus',18)} Roteiro</button>`)+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="crSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
+  return head('Criação',`${pl(list('roteiros').length,'roteiro','roteiros')} · ${pl(list('briefings').length,'briefing','briefings')}`,`<button class="btn" data-a="newBriefing">Novo briefing</button><button class="btn pri" data-a="newRoteiro">${ic('plus',18)} Roteiro</button>`)+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="crSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
 }
 function editGancho(id,pre={}){const g=id?get('ganchos',id):{categoria:'Identificação',...pre};openForm({title:id?'Editar gancho':'Novo gancho',fields:[{k:'texto',l:'Gancho',t:'textarea',rows:3,req:true},{k:'categoria',l:'Categoria',t:'select',opts:GANCHO_CAT,blank:false},{k:'roteiroId',l:'Roteiro associado',t:'select',opts:()=>list('roteiros').map(r=>[r.id,r.titulo]),blank:'Nenhum'},{k:'obs',l:'Observações'}],data:g,onSave:o=>{save('ganchos',{...g,...o,id:id||uid()});toast('Gancho salvo.')},onDelete:id?()=>{const r=remove('ganchos',id);toast('Gancho excluído.',()=>restore('ganchos',r))}:null})}
 
