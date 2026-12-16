@@ -1,7 +1,7 @@
 /* jobs.js — Empresas, Jobs, Entregas e Financeiro */
 import {D,list,get,save,remove,restore,uid,esc,br,brShort,money,today,isKey,norm,monthKey,monthLabel,addDays,
  FLUXO_JOB,ENT_ST,ENT_FMT,PLATS,FIN_ST,PROSP_ST,CANAIS,empNome,jobNome,jobAtivo,entAberta,finStatus,finAberto,entPrazo,dueInfo,daysBetween,MES} from './core.js';
-import {openForm,openModal,closeModal,confirmBox,toast,tag,ex,empty,linkOut,stat,bars,histHtml,ic,download,$} from './ui.js';
+import {openForm,openModal,closeModal,confirmBox,toast,tag,ex,empty,linkOut,stat,bars,histHtml,ic,download,DROP,$} from './ui.js';
 import {A,R,go,U,setU,rerender} from './nav.js';
 
 /* ---------- campos ---------- */
@@ -158,7 +158,7 @@ export function viewJobs(){
   if(!list('jobs').length)body=empty('Nenhum job cadastrado ainda. Cadastre a empresa e o job para acompanhar briefing, produção, entregas e pagamento.',`<button class="btn pri" data-a="newJob">Criar primeiro job</button>`);
   else if(!js.length)body=empty('Nenhum job com esses filtros.','<button class="btn" data-a="clearJobsF">Limpar filtros</button>');
   else if(mode==='quadro'){
-    body=`<div class="kanban k6">${FASES.map((fs,i)=>{const cj=js.filter(j=>faseJob(j.status)===fs[0]);return`<section class="kcol f${i+1}"><h3>${esc(fs[0])} <span class="muted">${cj.length}</span></h3>${cj.map(jobCard).join('')||'<p class="empty-col">Nenhum job nesta fase.</p>'}</section>`}).join('')}</div><p class="small muted">Cada fase reúne as etapas do fluxo. Para mudar a etapa, use o seletor do card ou abra o job.</p>`;
+    body=`<div class="kanban k6">${FASES.map((fs,i)=>{const cj=js.filter(j=>faseJob(j.status)===fs[0]);return`<section class="kcol f${i+1}" data-drop="jobFase" data-v="${esc(fs[0])}"><h3>${esc(fs[0])} <span class="muted">${cj.length}</span></h3>${cj.map(jobCard).join('')||'<p class="empty-col">Nenhum job nesta fase.</p>'}</section>`}).join('')}</div><p class="small muted">Arraste o card para outra fase (no celular, segure o card antes de arrastar). A etapa exata muda no seletor do card ou dentro do job.</p>`;
   }
   else body=`<div class="scroll"><table class="tbl stack"><thead><tr><th>Empresa · campanha</th><th>Status</th><th>Próximo prazo</th><th>Entregas</th><th>Valor</th></tr></thead><tbody>${js.map(j=>{const p=jobPrazo(j),d=dueInfo(p),es=list('entregas').filter(e=>e.jobId===j.id);return`<tr class="click" data-a="openJob" data-id="${j.id}"><td><b>${esc(empNome(j.empresaId))}</b> · ${esc(j.campanha)}${ex(j)}</td><td>${esc(j.status)}</td><td>${br(p)} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</td><td>${es.filter(e=>e.status==='Entregue').length}/${es.length||j.qtdEntregas||0}</td><td>${money(j.valor)}</td></tr>`}).join('')}</tbody></table></div>`;
   return head('Jobs e entregas',`${list('jobs').filter(jobAtivo).length} jobs ativos · ${list('entregas').filter(entAberta).length} entregas em aberto`,`<button class="btn" data-a="newEmpresa">Nova empresa</button><button class="btn pri" data-a="newJob">${ic('plus',18)} Novo job</button>`)+tabs+`<div class="toolbar">${filt}${modes}</div>`+body;
@@ -168,7 +168,7 @@ export const FASES=[['Planejamento',['Aguardando briefing','Briefing recebido','
 export function faseJob(st){const f=FASES.find(x=>x[1].includes(st));if(f)return f[0];const i=D.cfg.fluxo.indexOf(st);if(i<0)return'Planejamento';for(let k=i;k>=0;k--){const g=FASES.find(x=>x[1].includes(D.cfg.fluxo[k]));if(g)return g[0]}return'Planejamento'}
 function jobCard(j){
   const p=jobPrazo(j),d=dueInfo(p),es=list('entregas').filter(e=>e.jobId===j.id);
-  return`<article class="card job" data-a="openJob" data-id="${j.id}" tabindex="0">${ex(j)}<h3>${esc(empNome(j.empresaId))}</h3><p class="ttl">${esc(j.campanha)}</p>
+  return`<article class="card job" data-a="openJob" data-id="${j.id}" data-drag="${j.id}" tabindex="0">${ex(j)}<h3>${esc(empNome(j.empresaId))}</h3><p class="ttl">${esc(j.campanha)}</p>
   <p class="meta">${es.filter(e=>e.status==='Entregue').length}/${es.length} entregas · ${money(j.valor)}</p>
   <p class="meta">${isKey(p)?'Prazo '+br(p):'Sem prazo'} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</p>
   <select class="st" data-a="jobSt" data-id="${j.id}" aria-label="Status do job">${stOpts(j.status,etapasJob(j).includes(j.status)?etapasJob(j):[j.status,...etapasJob(j)])}</select></article>`;
@@ -304,4 +304,5 @@ Object.assign(A,{
   newReceita:el=>editReceita(null,el.dataset.job?{jobId:el.dataset.job,valor:null}:{}),editReceita:el=>editReceita(el.dataset.id),
   exportFin,clearJobsF:()=>setU('jobsF',{}),
 });
+DROP.jobFase=(id,fase)=>{const j=get('jobs',id),f=FASES.find(x=>x[0]===fase);if(!j||!f)return;const et=etapasJob(j),st=f[1].find(s=>et.includes(s))||f[1][0];setJobStatus(id,st)};
 export const changeActions={jobSt:el=>setJobStatus(el.dataset.id,el.value),entSt:el=>setEntStatus(el.dataset.id,el.value)};

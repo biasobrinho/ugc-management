@@ -88,7 +88,7 @@ function pushAviso(){
 
 /* ================= VISÃO GERAL ================= */
 export function viewVisao(){
-  const t=today(),mk=monthKey(t),ate7=addDays(t,6),fimMes=`${mk}-31`;
+  const t=today(),mk=monthKey(t),ate7=addDays(t,6),ate3=addDays(t,3),fimMes=`${mk}-31`;
   const js=list('jobs'),es=list('entregas'),f=finKPIs(mk),c=crmKPIs(),ps=list('posts');
   const vaz=!js.length&&!list('empresas').length&&!ps.length&&!list('atividades').length;
   const openEnt=es.filter(entAberta),dd=e=>isKey(entPrazo(e))?daysBetween(t,entPrazo(e)):null;
@@ -108,13 +108,13 @@ export function viewVisao(){
   const cont=[[psM.filter(POST_ABERTO).length,'postagens previstas no mês','','Postagens do mês ainda não publicadas'],[psM.filter(p=>p.status==='Publicado').length,'postagens realizadas no mês','ok','Status Publicado neste mês'],[ps.filter(p=>POST_ABERTO(p)&&p.status!=='Agendado'&&isKey(p.date)&&p.date<t).length,'conteúdos atrasados','late','Data passou e não está publicado nem agendado'],[list('ideias').filter(ideaSel).length,'ideias selecionadas','rust','Ideias Selecionadas ou Em desenvolvimento'],[cresc==null?'—':(cresc>=0?'+':'')+num(cresc),'crescimento de seguidores','',cresc==null?'Registre seguidores em pelo menos duas datas em Performance':`Do primeiro (${br(segIG[0].data)}) ao último registro (${br(segIG[segIG.length-1].data)})`]];
   const grp=(t,rows)=>`<section class="kgroup"><h2>${t}</h2><div class="minis">${rows.map(([v,l,cls,src])=>stat(v,l,cls,src)).join('')}</div></section>`;
 
-  const sem=pendencias(t,ate7);
+  const sem=pendencias(t,ate3);
   const DOT={'Jobs e entregas':'ent','Roteiros e aprovações':'rot','Gravações e edições':'gra','Postagens próprias':'post','Prospecção e follow-ups':'pro','Financeiro':'fin','Compromissos pessoais e profissionais':'com'};
   const amanha=addDays(t,1),DW=['seg','ter','qua','qui','sex','sáb','dom'];
   const dtag=d=>d<t?'<span class="dtag late">Atrasado</span>':d===t?'<span class="dtag hoje">Hoje</span>':d===amanha?'<span class="dtag amanha">Amanhã</span>':`<span class="dtag">${DW[(new Date(d+'T12:00').getDay()+6)%7]} ${brShort(d)}</span>`;
   const row=(x,sub)=>`<li><button class="prow" data-a="${x.a}" data-id="${x.id}"><span class="dot ${x.dot||''}"></span><span class="d"><b>${esc(x.desc)}${x.ex?' <span class="tag ex">Exemplo</span>':''}</b><small>${esc(sub)}</small></span>${dtag(x.d)}</button></li>`;
   const pendAll=U('pendAll','')==='1',semV=pendAll?sem:sem.slice(0,8);
-  const semHtml=sem.length?`<ul class="plist">${semV.map(x=>row({...x,dot:DOT[x.cat]},`${x.cat} · ${x.st}${x.h?' · '+x.h:''}`)).join('')}</ul>${sem.length>8?`<button class="linkb" data-a="setU" data-k="pendAll" data-v="${pendAll?'':'1'}">${pendAll?'mostrar menos':`ver todas (${sem.length})`}</button>`:''}`:`<p class="muted">Nada com data entre hoje e ${br(ate7)}.</p>`;
+  const semHtml=sem.length?`<ul class="plist">${semV.map(x=>row({...x,dot:DOT[x.cat]},`${x.cat} · ${x.st}${x.h?' · '+x.h:''}`)).join('')}</ul>${sem.length>8?`<button class="linkb" data-a="setU" data-k="pendAll" data-v="${pendAll?'':'1'}">${pendAll?'mostrar menos':`ver todas (${sem.length})`}</button>`:''}`:`<p class="muted">Nada com prazo entre hoje e ${br(ate3)}.</p>`;
 
   /* Visão do mês: obrigações futuras do mês agrupadas por tipo de entrega */
   const mesItems=[];
@@ -124,9 +124,7 @@ export function viewVisao(){
   mesItems.sort((a,b)=>a.d.localeCompare(b.d));
   const tipos=[...new Set(mesItems.map(x=>x.tipo))];
   const prio=d=>{const n=daysBetween(t,d);return n<=3?tag('Alta','late'):n<=7?tag('Média','soon'):tag('Normal','')};
-  const mesHtml=mesItems.length?tipos.map(tp=>{const its=mesItems.filter(x=>x.tipo===tp);return`<details class="mgroup"${U('vmOpen',{})[tp]?' open':''} data-k="${esc(tp)}"><summary><b>${esc(tp)}</b> <span class="muted">${its.length} ${its.length>1?'itens':'item'} · próximo ${brShort(its[0].d)}</span></summary><div class="scroll"><table class="tbl stack compact"><thead><tr><th>Data</th><th>Empresa ou campanha</th><th>Tipo</th><th>Etapa atual</th><th>Prazo</th><th>Prioridade</th></tr></thead><tbody>${its.map(x=>{const di=dueInfo(x.d);return`<tr class="click" data-a="${x.a}" data-id="${x.id}" tabindex="0"><td data-l="Data">${brShort(x.d)}</td><td data-l="Empresa ou campanha">${esc(x.quem)}${x.ex?' <span class="tag ex">Exemplo</span>':''}</td><td data-l="Tipo">${esc(x.tipo)}</td><td data-l="Etapa">${esc(x.etapa)}</td><td data-l="Prazo">${esc(di.t)}</td><td data-l="Prioridade">${prio(x.d)}</td></tr>`}).join('')}</tbody></table></div></details>`}).join(''):`<p class="muted">Nenhuma obrigação entre hoje e o fim de ${monthLabel(mk)}.</p>`;
-  const entMes=mesItems.filter(x=>x.ent);
-  const entHtml=entMes.length?`<ul class="plist">${entMes.slice(0,7).map(x=>row({...x,desc:x.quem,dot:'ent'},`${x.nome||x.tipo} · ${x.etapa}`)).join('')}</ul>${entMes.length>7?`<p class="small muted">e mais ${entMes.length-7} até o fim do mês.</p>`:''}`:`<p class="muted">Nenhuma entrega com prazo até o fim de ${monthLabel(mk)}.</p>`;
+  const mesHtml=mesItems.length?`<div class="scroll"><table class="tbl stack compact mtab"><thead><tr><th>Data</th><th>Empresa ou campanha</th><th>Item</th><th>Etapa atual</th><th>Prazo</th><th>Prioridade</th></tr></thead>${tipos.map(tp=>{const its=mesItems.filter(x=>x.tipo===tp);return`<tbody><tr class="grp"><th colspan="6">${esc(tp)} <span class="muted">${its.length}</span></th></tr>${its.map(x=>{const di=dueInfo(x.d);return`<tr class="click" data-a="${x.a}" data-id="${x.id}" tabindex="0"><td data-l="Data">${brShort(x.d)}</td><td data-l="Empresa ou campanha">${esc(x.quem)}${x.ex?' <span class="tag ex">Exemplo</span>':''}</td><td data-l="Item">${esc(x.nome||x.tipo)}</td><td data-l="Etapa">${esc(x.etapa)}</td><td data-l="Prazo">${esc(di.t)}</td><td data-l="Prioridade">${prio(x.d)}</td></tr>`}).join('')}</tbody>`}).join('')}</table></div>`:`<p class="muted">Nenhuma entrega ou obrigação entre hoje e o fim de ${monthLabel(mk)}.</p>`;
   const datas=mesItems.slice(0,6);
   const datasHtml=datas.length?`<section class="panel dpanel"><div class="dates"><b>${ic('cal',16)} Datas importantes</b>${datas.map(x=>`<span class="sep"></span><button data-a="${x.a}" data-id="${x.id}"><b>${brShort(x.d)}</b> ${esc(x.tipo==='Recebimentos'?'Recebimento '+x.quem:x.tipo==='Postagens próprias'?'Postagem: '+x.quem:'Entrega '+x.quem)}</button>`).join('')}</div></section>`:'';
 
@@ -142,11 +140,10 @@ export function viewVisao(){
   const kpis=`<div class="kpis">${kpi('jobs',op[0][0],'Jobs ativos',`${op[1][0]} aguardando briefing`,'jobs','','Jobs que não estão Pago/Concluído')}${kpi('cal',entSem,'Entregas da semana',atrasadas?`${atrasadas} atrasada${atrasadas>1?'s':''}`:'nenhuma atrasada','calendario',atrasadas?'late':'','Entregas abertas com prazo entre hoje e 6 dias')}${kpi('crm',fu.length,'Follow-ups',fuAtr?`${fuAtr} atrasado${fuAtr>1?'s':''}`:'até '+brShort(ate7),'abordagem',fuAtr?'late':'','Follow-ups não feitos com data até daqui a 6 dias')}${kpi('money',money(f.pendente),'A receber',f.vencido?`${money(f.vencido)} vencido`:`${money(f.recebida)} já recebido`,'financeiro',f.vencido?'late':'','Tudo que não está Pago ou Cancelado')}</div>`;
 
   const intro=vaz?`<section class="panel welcome"><h2>Nada cadastrado ainda</h2><p>Os números desta tela vêm só do que você cadastrar.</p><div class="vact"><button class="btn pri" data-a="newJob">Cadastrar um job</button><button class="btn" data-a="go" data-r="abordagem">Prospectar uma marca</button><button class="btn" data-a="go" data-r="planner">Planejar uma postagem</button><button class="btn ghost" data-a="loadEx">Ver com dados de exemplo</button></div></section>`:'';
-  return head('Visão geral',`${capital(new Date(t+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))} · Brasília`,`<button class="btn" data-a="go" data-r="calendario">Calendário</button><button class="btn pri" data-a="newJob">${ic('plus',18)} Novo job</button>`)+intro+kpis+
-  `<div class="cols2"><section class="panel"><div class="ph"><h2>Pendências da semana</h2><span class="small muted">${brShort(t)} a ${brShort(ate7)}</span></div>${semHtml}</section><section class="panel"><div class="ph"><h2>Próximas entregas do mês</h2><button class="linkb" data-a="go" data-r="jobs">ver jobs</button></div>${entHtml}</section></div>`+datasHtml+
-  `<div class="cols2 lead"><section class="panel attn"><div class="ph"><h2>O que merece atenção agora</h2></div>${prHtml}</section><section class="panel"><div class="ph"><h2>Alertas</h2>${(D.cfg.vistos||[]).length?`<button class="linkb" data-a="limparVistos">mostrar dispensados (${D.cfg.vistos.length})</button>`:''}</div>${alHtml}</section></div>`+
-  `<h2 class="grph">Indicadores</h2><div class="kgrid">${grp('Operação',op)}${grp('Comercial',com)}${grp('Financeiro',fin)}${grp('Conteúdo',cont)}</div>`+
-  `<section class="panel"><div class="ph"><h2>Visão do mês por tipo</h2><span class="small muted">até o fim de ${monthLabel(mk)}</span></div>${mesHtml}</section>`;
+  return head('Visão geral',`${capital(new Date(t+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))} · Brasília`,`<button class="btn" data-a="go" data-r="calendario">Calendário</button><button class="btn pri" data-a="newJob">${ic('plus',18)} Novo job</button>`)+intro+`<h2 class="grph first">Resumo executivo</h2>`+kpis+
+  `<div class="cols2 lead"><section class="panel"><div class="ph"><h2>O que merece atenção agora</h2></div>${prHtml}</section><section class="panel"><div class="ph"><h2>Alertas</h2>${(D.cfg.vistos||[]).length?`<button class="linkb" data-a="limparVistos">mostrar dispensados (${D.cfg.vistos.length})</button>`:''}</div>${alHtml}</section></div>`+
+  `<section class="panel"><div class="ph"><h2>Pendências dos próximos 3 dias</h2><span class="small muted">${brShort(t)} a ${brShort(ate3)}</span></div>${semHtml}</section>`+datasHtml+
+  `<section class="panel"><div class="ph"><h2>Entregas do mês por tipo</h2><span class="small muted">de hoje até o fim de ${monthLabel(mk)}</span></div>${mesHtml}</section>`;
 }
 const capital=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
@@ -290,9 +287,9 @@ function carregarExemplos(){
   save('contatos',{id:uid(),empresaId:e2.id,data:d(-3),canal:'E-mail',mensagem:'Primeiro contato com portfólio (exemplo).',resposta:'',proximaAcao:'Mandar follow-up leve',followup:d(1),...X});
   save('atividades',{id:uid(),titulo:'Gravação exemplo',tipo:'Gravação',date:d(1),inicio:'09:00',fim:'11:30',...X});
   save('atividades',{id:uid(),titulo:'Reunião exemplo',tipo:'Reunião',date:d(1),inicio:'10:30',fim:'11:00',...X});
-  save('posts',{id:uid(),titulo:'Postagem exemplo · bastidor de um job',pilar:pilares()[3]||pilares()[0],objetivo:'Portfólio',plataforma:'Instagram',formato:'Reels',date:d(3),hora:'19:00',status:'Planejado',...X});
+  save('posts',{id:uid(),titulo:'Postagem exemplo · bastidor de um job',pilar:pilares()[3]||pilares()[0],objetivo:'Atrair empresas (clientes)',plataforma:'Instagram',formato:'Reels',date:d(3),hora:'19:00',status:'Planejado',...X});
   const b=BANK[1];save('ideias',{id:uid(),titulo:b.titulo,gancho:b.gancho,pilar:pilarDoBanco(b.pilar),formato:POST_F.includes(b.formato)?b.formato:'Reels',angulo:b.angulo,cenas:b.cenas,cta:b.cta,status:'Selecionada',date:d(4),fonte:'banco',...X});
-  save('publicacoes',{id:uid(),nome:'Publicação exemplo',plataforma:'Instagram',date:d(-9),formato:'Reels',pilar:pilares()[0],objetivo:'Alcance',duracao:30,medicoes:[{id:uid(),momento:'24 horas',data:d(-8),views:1200,alcance:1000,curtidas:80,comentarios:6,compart:9,salvos:15,visitas:22,registrado:Date.now()},{id:uid(),momento:'7 dias',data:d(-2),views:2600,alcance:2100,curtidas:150,comentarios:11,compart:20,salvos:34,visitas:41,registrado:Date.now()}],...X},'Exemplo criado');
+  save('publicacoes',{id:uid(),nome:'Publicação exemplo',plataforma:'Instagram',date:d(-9),formato:'Reels',pilar:pilares()[0],objetivo:'Posicionamento',duracao:30,medicoes:[{id:uid(),momento:'24 horas',data:d(-8),views:1200,alcance:1000,curtidas:80,comentarios:6,compart:9,salvos:15,visitas:22,registrado:Date.now()},{id:uid(),momento:'7 dias',data:d(-2),views:2600,alcance:2100,curtidas:150,comentarios:11,compart:20,salvos:34,visitas:41,registrado:Date.now()}],...X},'Exemplo criado');
   save('portfolio',{id:uid(),nome:'Portfólio UGC (exemplo, sem link)',categoria:'Portfólio UGC',descricao:'Substitua pelo link real do seu portfólio.',destaque:true,ordem:1,...X});
   toast('Exemplos carregados. Todos aparecem com a etiqueta “Exemplo”.');
 }

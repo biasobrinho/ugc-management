@@ -1,5 +1,5 @@
 /* Service worker: rede primeiro (sempre a versão mais nova), cache como reserva para abrir sem internet. */
-const CACHE='ugcm-v2';
+const CACHE='ugcm-v3';
 const CORE=['./','index.html','css/app.css','js/app.js','js/core.js','js/ui.js','js/nav.js','js/jobs.js','js/agenda.js','js/criacao.js','js/perf.js','js/geral.js','js/ai.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

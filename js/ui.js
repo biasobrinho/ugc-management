@@ -112,3 +112,40 @@ export function bars(rows,fmt=v=>v){const max=Math.max(1,...rows.map(r=>r.v||0))
 export function histHtml(h){if(!h||!h.length)return'<p class="small muted">Sem alterações registradas.</p>';return`<ul class="hist">${h.slice().reverse().map(x=>`<li><span>${new Date(x.t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}</span> ${esc(x.m)}</li>`).join('')}</ul>`}
 export async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado.')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copiado.')}catch(e2){toast('Não consegui copiar. Selecione o texto e copie manualmente.')}ta.remove()}}
 export function download(name,text,type='application/json'){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+
+/* ---------- arrastar e soltar em quadros (mouse: arrasta direto; toque: segure meio segundo) ---------- */
+export const DROP={};
+let dg=null,skipClick=false;
+const zoneAt=(x,y)=>document.elementFromPoint(x,y)?.closest('[data-drop]');
+function dgStart(){
+  const r=dg.el.getBoundingClientRect();dg.dx=dg.x0-r.left;dg.dy=dg.y0-r.top;
+  const g=dg.el.cloneNode(true);g.classList.add('dghost');g.style.width=r.width+'px';document.body.appendChild(g);dg.g=g;
+  dg.el.classList.add('dgsrc');dg.on=true;document.body.classList.add('dragging');dg.from=dg.el.closest('[data-drop]');
+  if(navigator.vibrate&&dg.touch)navigator.vibrate(15);dgMove(dg.x0,dg.y0);
+}
+function dgMove(x,y){
+  dg.g.style.transform=`translate(${x-dg.dx}px,${y-dg.dy}px)`;
+  const z=zoneAt(x,y);if(z!==dg.over){dg.over?.classList.remove('over');dg.over=z;z?.classList.add('over')}
+  const b=dg.el.closest('.kanban');if(b){const r=b.getBoundingClientRect();if(x<r.left+40)b.scrollLeft-=14;else if(x>r.right-40)b.scrollLeft+=14}
+}
+function dgEnd(drop){
+  clearTimeout(dg?.t);if(!dg)return;
+  if(dg.on){dg.g.remove();dg.el.classList.remove('dgsrc');document.body.classList.remove('dragging');dg.over?.classList.remove('over');skipClick=true;setTimeout(()=>skipClick=false,50);
+    const z=dg.over;if(drop&&z&&z!==dg.from)DROP[z.dataset.drop]?.(dg.el.dataset.drag,z.dataset.v)}
+  dg=null;
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;const el=e.target.closest('[data-drag]');if(!el||e.target.closest('select,button,input,textarea,a'))return;
+  dg={el,x0:e.clientX,y0:e.clientY,touch:e.pointerType!=='mouse',on:false};
+  if(dg.touch)dg.t=setTimeout(()=>{if(dg&&!dg.on)dgStart()},450);
+});
+document.addEventListener('pointermove',e=>{
+  if(!dg)return;const d=Math.hypot(e.clientX-dg.x0,e.clientY-dg.y0);
+  if(!dg.on){if(dg.touch){if(d>8){clearTimeout(dg.t);dg=null}}else if(d>6)dgStart();return}
+  dgMove(e.clientX,e.clientY);
+});
+document.addEventListener('touchmove',e=>{if(dg?.on)e.preventDefault()},{passive:false});
+document.addEventListener('pointerup',()=>dgEnd(true));
+document.addEventListener('pointercancel',()=>{if(dg&&!dg.on){clearTimeout(dg.t);dg=null}else dgEnd(false)});
+document.addEventListener('click',e=>{if(skipClick){e.stopPropagation();e.preventDefault();skipClick=false}},true);
+document.addEventListener('contextmenu',e=>{if(dg?.touch)e.preventDefault()});

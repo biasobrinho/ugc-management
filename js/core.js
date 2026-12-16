@@ -40,7 +40,10 @@ export const ATV_T=['Reunião','Mentoria','Gravação','Edição','Evento','Comp
 export const POST_ST=['Ideia','Planejado','Roteirizado','Gravado','Editado','Agendado','Publicado','Cancelado'];
 export const POST_F=['Reels','Carrossel','Stories','Vídeo','Foto','Live'];
 export const POST_P=['Instagram','TikTok','Instagram e TikTok','YouTube'];
-export const OBJETIVOS=['Autoridade','Posicionamento','Conexão','Alcance','Educação','Conversão','Portfólio','Relacionamento com marcas'];
+export const OBJETIVOS=['Atrair empresas (clientes)','Atrair UGCs (consultoria)','Posicionamento'];
+/* objetivos antigos → os três atuais (decisão do usuário em 16/12/2026) */
+const OBJ_OLD={'Portfólio':'Atrair empresas (clientes)','Relacionamento com marcas':'Atrair empresas (clientes)','Conversão':'Atrair empresas (clientes)','Educação':'Atrair UGCs (consultoria)','Autoridade':'Posicionamento','Conexão':'Posicionamento','Alcance':'Posicionamento'};
+function migObj(){for(const c of ['posts','ideias','publicacoes'])for(const r of Object.values(D[c]))if(r.objetivo&&OBJ_OLD[r.objetivo])r.objetivo=OBJ_OLD[r.objetivo]}
 export const IDEA_ST=['Nova','Selecionada','Em desenvolvimento','Virou postagem','Descartada'];
 export const ABORD=['Storytelling','Demonstração do produto','Problema e solução','Experiência pessoal','Rotina e cotidiano','Comparação','Antes e depois','Unboxing','Review','Tutorial','Benefícios','Quebra de objeções','Humor e identificação','Recomendação natural'];
 export const GANCHO_CAT=['Curiosidade','Identificação','Quebra de expectativa','Problema','Desejo','Experiência','Demonstração','Opinião','Humor'];
@@ -101,7 +104,7 @@ export const onChange=f=>listeners.push(f);
 const emit=()=>{for(const f of listeners)try{f()}catch(e){console.error(e)}};
 const LS='ugcm-v2',LS_T='ugcm-v2-t';
 function snapshot(){const o={cfg:D.cfg};for(const c of COLS)o[c]=Object.values(D[c]);return o}
-function loadSnap(o){D.cfg={...DEF_CFG(),...(o.cfg||{})};D.cfg.lemb={...DEF_CFG().lemb,...(o.cfg?.lemb||{})};for(const c of COLS){D[c]={};for(const r of (o[c]||[]))if(r&&r.id)D[c][r.id]=r}}
+function loadSnap(o){D.cfg={...DEF_CFG(),...(o.cfg||{})};D.cfg.lemb={...DEF_CFG().lemb,...(o.cfg?.lemb||{})};for(const c of COLS){D[c]={};for(const r of (o[c]||[]))if(r&&r.id)D[c][r.id]=r}migObj()}
 let saveErr=null;
 export function persist(){
   const t=Date.now(),s=snapshot();let ok=false;

@@ -50,22 +50,21 @@ export function editAtv(id,pre={}){
 }
 function openCalItem(kind,id){if(kind==='atv')editAtv(id);else if(kind==='ent')editEntrega(id);else if(kind==='post')editPost(id);else editIdea(id)}
 export function viewCalendario(){
-  const f=U('calF','tudo'),v=U('calV','semana'),N=nowBR();let sel=U('calSel',N.date);if(!isKey(sel))sel=N.date;
+  const f='tudo',v=U('calV','semana'),N=nowBR();let sel=U('calSel',N.date);if(!isKey(sel))sel=N.date;
   const fl=[['tudo','Tudo'],['atv','Atividades'],['ent','Entregas de marcas'],['post','Postagens'],['idea','Ideias selecionadas']];
   let cal='';
   if(v==='semana'){const ws=addDays(sel,-dow(sel)),days=[...Array(7)].map((_,i)=>addDays(ws,i));
-    cal=`<div class="ph"><h2>Semana de ${brShort(ws)} a ${brShort(days[6])}</h2><span class="small muted">clique num dia para ver os detalhes</span></div><div class="calsw">${timeGrid(days,sel,f)}<div class="week">${days.map(k=>{const l=freeLabel(freeCalc(k));return`<button class="day${k===N.date?' today':''}" data-a="calSel" data-d="${k}" aria-pressed="${k===sel}"><span class="dw">${DWS[dow(k)]}</span><span class="dn">${+k.slice(8)}</span>${markers(k,f)}<span class="fl ${l.cls}">${l.t}</span></button>`}).join('')}</div></div>`}
+    cal=`<div class="ph"><h2>Semana de ${brShort(ws)} a ${brShort(days[6])}</h2><span class="nav3"><button class="btn sm" data-a="calNav" data-s="-1" aria-label="Anterior">‹</button><button class="btn sm" data-a="calSel" data-d="${N.date}">Hoje</button><button class="btn sm" data-a="calNav" data-s="1" aria-label="Próximo">›</button></span></div><div class="calsw">${timeGrid(days,sel,f)}<div class="week">${days.map(k=>{const l=freeLabel(freeCalc(k));return`<button class="day${k===N.date?' today':''}" data-a="calSel" data-d="${k}" aria-pressed="${k===sel}"><span class="dw">${DWS[dow(k)]}</span><span class="dn">${+k.slice(8)}</span>${markers(k,f)}<span class="fl ${l.cls}">${l.t}</span></button>`}).join('')}</div></div>`}
   else if(v==='mes'){const[y,m]=sel.split('-').map(Number),first=`${y}-${pad(m)}-01`,start=addDays(first,-dow(first)),last=kFrom(Date.UTC(y,m,0));const cells=[];for(let k=start;k<=last||dow(k)!==0;k=addDays(k,1))cells.push(k);
     const c={atv:0,ent:0,post:0,idea:0};for(let k=first;k<=last;k=addDays(k,1))for(const i of calItems(k))if(passF(i,f))c[i.kind]++;
-    cal=`<div class="ph"><h2 style="text-transform:capitalize">${MES[m-1]} ${y}</h2><p class="small">${[['atv','atividades'],['ent','entregas'],['post','postagens'],['idea','ideias selecionadas']].filter(x=>f==='tudo'||f===x[0]).map(x=>`${mk(x[0])} ${c[x[0]]} ${x[1]}`).join(' · ')}</p></div><div class="mhead">${DWS.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">${cells.map(k=>`<button class="mc${monthKey(k)!==monthKey(first)?' out':''}${k===N.date?' today':''}" data-a="calSel" data-d="${k}" aria-pressed="${k===sel}" aria-label="${br(k)}"><b>${+k.slice(8)}</b>${markers(k,f)}</button>`).join('')}</div>`}
+    cal=`<div class="ph"><h2 style="text-transform:capitalize">${MES[m-1]} ${y}</h2><span class="nav3"><button class="btn sm" data-a="calNav" data-s="-1" aria-label="Anterior">‹</button><button class="btn sm" data-a="calSel" data-d="${N.date}">Hoje</button><button class="btn sm" data-a="calNav" data-s="1" aria-label="Próximo">›</button></span><p class="small mcount">${[['atv','atividades'],['ent','entregas'],['post','postagens'],['idea','ideias selecionadas']].filter(x=>f==='tudo'||f===x[0]).map(x=>`${mk(x[0])} ${c[x[0]]} ${x[1]}`).join(' · ')}</p></div><div class="mhead">${DWS.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">${cells.map(k=>`<button class="mc${monthKey(k)!==monthKey(first)?' out':''}${k===N.date?' today':''}" data-a="calSel" data-d="${k}" aria-pressed="${k===sel}" aria-label="${br(k)}"><b>${+k.slice(8)}</b>${markers(k,f)}</button>`).join('')}</div>`}
   else{const from=N.date,to=addDays(N.date,30);const g=[];for(let k=from;k<=to;k=addDays(k,1)){const its=calItems(k).filter(i=>passF(i,f));if(its.length)g.push([k,its])}
     const late=list('entregas').filter(e=>entAberta(e)&&isKey(e.dataPrevista)&&e.dataPrevista<N.date);
     cal=`<div class="ph"><h2>Próximos 30 dias</h2></div>${late.length&&(f==='tudo'||f==='ent')?`<h3 class="late-t">Entregas atrasadas</h3>${late.map(e=>`<button class="lrow" data-a="calOpen" data-k="ent" data-id="${e.id}"><span class="tm">${brShort(e.dataPrevista)}</span>${mk('ent')}<span class="tt">${esc(empNome(get('jobs',e.jobId)?.empresaId))} · ${esc(e.nome)}</span></button>`).join('')}`:''}
     ${g.length?g.map(([k,its])=>`<div class="lgroup"><h3>${DW[dow(k)]}, ${br(k)}${k===N.date?' · hoje':''}</h3>${its.map(i=>`<button class="lrow" data-a="calOpen" data-k="${i.kind}" data-id="${i.id}"><span class="tm">${i.t?esc(i.t):'—'}</span>${mk(i.kind)}<span class="tt">${esc(i.titulo)}${ex(i.rec)}<br><span class="small muted">${esc(i.sub||'')}</span></span></button>`).join('')}</div>`).join(''):empty('Nada marcado nos próximos 30 dias com esse filtro.')}`}
   const legend=`<div class="legend">${mk('ent')} entrega de marca ${mk('atv')} atividade ${mk('post')} postagem ${mk('idea')} ideia selecionada</div>`;
   return head('Calendário',`Horário de Brasília · horas livres contadas entre ${pad(D.cfg.janela[0])}h e ${pad(D.cfg.janela[1])}h`,`<div class="seg">${[['semana','Semana'],['mes','Mês'],['lista','Próximos dias']].map(([x,l])=>`<button data-a="setU" data-k="calV" data-v="${x}" aria-pressed="${v===x}">${l}</button>`).join('')}</div><button class="btn pri" data-a="newAtv">${ic('plus',18)} Atividade</button>`)+
-  `<div class="chips">${fl.map(([x,l])=>`<button class="chip" data-a="setU" data-k="calF" data-v="${x}" aria-pressed="${f===x}">${l}</button>`).join('')}<span class="nav3"><button class="btn sm" data-a="calNav" data-s="-1" aria-label="Anterior">‹</button><button class="btn sm" data-a="calSel" data-d="${N.date}">Hoje</button><button class="btn sm" data-a="calNav" data-s="1" aria-label="Próximo">›</button></span></div>
-  ${v==='semana'?`<section class="panel">${cal}${legend}</section><div class="cols2 cal"><div class="colA">${freePanel(sel)}${next7(sel)}</div><div class="colB">${dayPanel(sel,f)}</div></div>`:`<div class="cols2 cal"><div class="colA"><section class="panel">${cal}${legend}</section>${freePanel(sel)}${next7(sel)}</div><div class="colB">${dayPanel(sel,f)}</div></div>`}`;
+  `<div class="cols2 cal calwrap"><div class="colA"><section class="panel">${cal}${legend}</section></div><aside class="colB calside">${demandas(sel)}</aside></div>`;
 }
 /* Semana em grade de horários (desktop). No celular aparece a faixa de dias. */
 function timeGrid(days,sel,f){
@@ -89,10 +88,21 @@ function timeGrid(days,sel,f){
   }
   return`<div class="tg" role="grid" aria-label="Semana em horários"><div class="corner"></div>${hd}<div class="adl">sem horário</div>${ad.join('')}<div class="hrs" style="height:${(W1-W0)/60*HH}px">${hrs.join('')}</div>${cols.join('')}</div>`;
 }
-function dayPanel(k,f){
+/* Quadro de demandas fixo: dia clicado ou período escolhido */
+function demandas(sel){
+  const P=U('calP',{}),per=isKey(P.de)&&isKey(P.ate)&&P.ate>=P.de,N=nowBR();
+  const form=`<div class="dper"><label class="inl">De <input type="date" data-f="calP.de" value="${esc(P.de||'')}"></label><label class="inl">Até <input type="date" data-f="calP.ate" value="${esc(P.ate||'')}"></label>${P.de||P.ate?`<button class="linkb" data-a="setU" data-k="calP" data-v="">limpar</button>`:''}</div>`;
+  if(!per)return dayPanel(sel,'tudo',form+(P.de||P.ate?`<p class="small muted">Preencha as duas datas para ver o período.</p>`:''));
+  if(daysBetween(P.de,P.ate)>92)return`<section class="panel"><div class="ph"><h2>Demandas do período</h2></div>${form}<p class="small muted">Escolha um período de até 3 meses.</p></section>`;
+  const g=[];for(let k=P.de;k<=P.ate;k=addDays(k,1)){const its=calItems(k);if(its.length)g.push([k,its])}
+  const n=g.reduce((s,x)=>s+x[1].length,0),ne=g.reduce((s,x)=>s+x[1].filter(i=>i.kind==='ent').length,0);
+  return`<section class="panel"><div class="ph"><h2>Demandas do período</h2><span class="small muted">${n} ite${n===1?'m':'ns'} · ${ne} entrega${ne===1?'':'s'}</span></div>${form}
+  ${g.length?g.map(([k,its])=>`<div class="lgroup"><h3>${DW[dow(k)]}, ${br(k)}${k===N.date?' · hoje':''}</h3>${its.map(i=>`<button class="lrow" data-a="calOpen" data-k="${i.kind}" data-id="${i.id}"><span class="tm">${i.t?esc(i.t):'—'}</span>${mk(i.kind)}<span class="tt">${esc(i.titulo)}${ex(i.rec)}<br><span class="small muted">${esc(i.sub||'')}</span></span></button>`).join('')}</div>`).join(''):'<p class="small muted">Nada marcado nesse período.</p>'}</section>`;
+}
+function dayPanel(k,f,extra=''){
   const its=calItems(k).filter(i=>passF(i,f)),N=nowBR();
   const sec=(kind,t,emp)=>{if(f!=='tudo'&&f!==kind)return'';const l=its.filter(i=>i.kind===kind);return`<div class="sec"><div class="sech">${mk(kind)}${t}<span class="n">${l.length}</span></div>${l.length?l.map(i=>calCard(i)).join(''):`<p class="small muted">${emp}</p>`}</div>`};
-  return`<section class="panel"><div class="ph"><h2>${k===N.date?'Hoje':DW[dow(k)].replace(/^./,c=>c.toUpperCase())}, ${br(k)}</h2><button class="btn sm pri" data-a="newAtv" data-d="${k}">+ Atividade</button></div>
+  return`<section class="panel"><div class="ph"><h2>${k===N.date?'Hoje':DW[dow(k)].replace(/^./,c=>c.toUpperCase())}, ${br(k)}</h2><button class="btn sm" data-a="newAtv" data-d="${k}">+ Atividade</button></div>${extra}
   ${sec('ent','Entregas de marcas','Nenhuma entrega neste dia.')}${sec('atv','Atividades','Nenhuma atividade.')}${sec('post','Postagens','Nenhuma postagem planejada.')}${sec('idea','Ideias selecionadas','Nenhuma ideia selecionada com esta data.')}</section>`;
 }
 function calCard(i){
@@ -200,51 +210,43 @@ function distribuicao(ps){
 function recomendacoes(ps){
   const out=[];const n=ps.length;if(n<4){out.push(`Com ${n} postagem(ns) no período, ainda é cedo para falar em desequilíbrio. As leituras abaixo valem a partir de 4 postagens.`);return out}
   const{pc,oc}=distribuicao(ps);
-  for(const pl of pilares())if(!pc[pl])out.push(`Nenhuma postagem do pilar “${pl}” no período.`);
   for(const[pl,c]of Object.entries(pc))if(c/n>.5)out.push(`“${pl}” concentra ${Math.round(c/n*100)}% das postagens. Se não for intencional, distribua melhor.`);
-  if(!oc['Portfólio']&&!oc['Relacionamento com marcas'])out.push('Nenhum conteúdo de portfólio ou relacionamento com marcas: eles ajudam diretamente na prospecção.');
-  if(!oc['Conexão'])out.push('Nenhum conteúdo de conexão no período: são eles que aproximam quem já segue.');
+  if(!oc['Atrair empresas (clientes)'])out.push('Nenhum conteúdo para atrair empresas no período: é o que ajuda diretamente na prospecção de jobs.');
+  if(!oc['Atrair UGCs (consultoria)'])out.push('Nenhum conteúdo para atrair outras UGCs (consultoria) no período.');
+  if(!oc['Posicionamento'])out.push('Nenhum conteúdo de posicionamento no período.');
+  for(const[o,c]of Object.entries(oc))if(o!=='Sem objetivo'&&c/n>.6)out.push(`“${o}” concentra ${Math.round(c/n*100)}% das postagens.`);
   if(oc['Sem objetivo'])out.push(`${oc['Sem objetivo']} postagem(ns) sem objetivo estratégico definido.`);
   const pubs=list('publicacoes');const byP={};for(const p of pubs){const m=lastMed(p);const e=engRate(m);if(e!=null){(byP[p.pilar]=byP[p.pilar]||[]).push(e)}}
   const avg=Object.entries(byP).filter(([,a])=>a.length>=3).map(([k,a])=>[k,a.reduce((s,x)=>s+x,0)/a.length]).sort((a,b)=>b[1]-a[1]);
   if(avg.length>=2)out.push(`Nos resultados registrados, “${avg[0][0]}” tem a maior taxa média de engajamento (${avg[0][1].toFixed(1)}%, ${byP[avg[0][0]].length} publicações). É uma correlação, não prova de causa: vale testar mais conteúdos desse pilar.`);
-  if(!out.length)out.push('Distribuição equilibrada entre pilares e objetivos neste período.');
+  if(!out.length)out.push('Os três objetivos aparecem no período, sem concentração excessiva.');
   return out;
 }
 export const lastMed=p=>(p.medicoes||[]).slice().sort((a,b)=>(a.data||'').localeCompare(b.data||''))?.pop()||null;
 export function engRate(m){if(!m||!(m.alcance>0))return null;const k=['curtidas','comentarios','compart','salvos'];if(k.some(x=>m[x]==null))return null;return k.reduce((s,x)=>s+m[x],0)/m.alcance*100}
 export function viewPlanner(){
-  const sub=U('plSub','semana'),N=nowBR();let ref=U('plRef',N.date);if(!isKey(ref))ref=N.date;
-  const tabs=[['semana','Semana'],['mes','Calendário do mês'],['lista','Lista'],['ideias','Backlog de ideias']];
+  let sub=U('plSub','semana');if(!['semana','quinzena','ideias'].includes(sub))sub='semana';const N=nowBR();let ref=U('plRef',N.date);if(!isKey(ref))ref=N.date;
+  const tabs=[['semana','Semana'],['quinzena','15 dias'],['ideias','Backlog de ideias']];
   let body='';
   if(sub==='ideias')body=viewIdeias();
   else{
-    let from,to,label;
-    if(sub==='semana'){from=addDays(ref,-dow(ref));to=addDays(from,6);label=`Semana de ${brShort(from)} a ${brShort(to)}`}
-    else if(sub==='mes'){from=ref.slice(0,8)+'01';const[y,m]=ref.split('-').map(Number);to=kFrom(Date.UTC(y,m,0));label=monthLabel(monthKey(ref))}
-    else{from='0000-01-01';to='9999-12-31';label='Todas as postagens'}
-    const fp=U('plPilar',''),fs=U('plSt','');
-    let ps=list('posts').filter(p=>(sub==='lista'||(p.date>=from&&p.date<=to))&&(!fp||p.pilar===fp)&&(!fs||p.status===fs)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.hora||'').localeCompare(b.hora||''));
-    const semData=sub!=='lista'?list('posts').filter(p=>!p.date&&p.status!=='Cancelado'):[];
-    const pv=ps.filter(p=>p.status!=='Cancelado');const{pc,oc}=distribuicao(pv);
-    const card=p=>`<article class="card post" data-a="editPost" data-id="${p.id}" tabindex="0"><div class="ttl">${mk('post')} ${esc(p.titulo)}${ex(p)}</div><p class="meta">${br(p.date)}${p.hora?' '+esc(p.hora):''} · ${esc(p.plataforma)} · ${esc(p.formato)}</p><p class="meta">${esc(p.pilar||'Sem pilar')}${p.objetivo?' · '+esc(p.objetivo):''}</p><select class="st" data-a="postSt" data-id="${p.id}" aria-label="Status">${POST_ST.map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select></article>`;
-    let grid;
-    if(sub==='semana'){const days=[...Array(7)].map((_,i)=>addDays(from,i));grid=`<div class="wkcols">${days.map(k=>`<section class="wkc${k===N.date?' today':''}"><h3>${DWS[dow(k)]} ${brShort(k)}</h3>${ps.filter(p=>p.date===k).map(card).join('')}<button class="btn sm ghost add" data-a="newPost" data-d="${k}">+ Postagem</button></section>`).join('')}</div>`}
-    else if(sub==='mes'){
-      let dSel=U('plDay',N.date);if(monthKey(dSel)!==monthKey(from))dSel=monthKey(N.date)===monthKey(from)?N.date:from;
-      const start=addDays(from,-dow(from)),cells=[];for(let k=start;k<=to||dow(k)!==0;k=addDays(k,1))cells.push(k);
-      const ideas=list('ideias').filter(i=>ideaSel(i)&&isKey(i.date));
-      const cell=k=>{const pk=ps.filter(p=>p.date===k),ik=ideas.filter(i=>i.date===k);return`<button class="mc${monthKey(k)!==monthKey(from)?' out':''}${k===N.date?' today':''}" data-a="setU" data-k="plDay" data-v="${k}" aria-pressed="${k===dSel}" aria-label="${br(k)}"><b>${+k.slice(8)}</b>${pk.slice(0,2).map(p=>`<span class="pt${p.status==='Publicado'?' done':''}">${esc(p.titulo)}</span>`).join('')}${ik.slice(0,1).map(i=>`<span class="pt idea">${esc(i.titulo)}</span>`).join('')}${pk.length+ik.length>3?`<span class="small muted">+${pk.length+ik.length-3}</span>`:''}</button>`};
-      const dp=ps.filter(p=>p.date===dSel),di=ideas.filter(i=>i.date===dSel);
-      grid=`<div class="cols2 cal plcal"><section class="panel"><div class="mhead">${DWS.map(d=>`<div>${d}</div>`).join('')}</div><div class="month">${cells.map(cell).join('')}</div><div class="legend">${mk('post')} postagem ${mk('idea')} ideia selecionada</div></section>
-      <section class="panel"><div class="ph"><h2>${DW[dow(dSel)].replace(/^./,c=>c.toUpperCase())}, ${br(dSel)}</h2><button class="btn sm pri" data-a="newPost" data-d="${dSel}">+ Postagem</button></div>${dp.length?dp.map(card).join(''):'<p class="small muted">Nenhuma postagem neste dia.</p>'}${di.length?`<h3 class="lgh">Ideias selecionadas</h3>${di.map(i=>`<button class="lrow" data-a="editIdea" data-id="${i.id}">${mk('idea')} <span class="tt">${esc(i.titulo)}</span></button>`).join('')}`:''}</section></div>`;
-    }
-    else grid=ps.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Data</th><th>Postagem</th><th>Plataforma · formato</th><th>Pilar</th><th>Status</th></tr></thead><tbody>${ps.map(p=>`<tr class="click" data-a="editPost" data-id="${p.id}"><td data-l="Data">${br(p.date)}${p.hora?' '+esc(p.hora):''}</td><td data-l="Postagem"><b>${esc(p.titulo)}</b>${ex(p)}</td><td data-l="Plataforma">${esc(p.plataforma)} · ${esc(p.formato)}</td><td data-l="Pilar">${esc(p.pilar||'—')}</td><td data-l="Status"><select class="st" data-a="postSt" data-id="${p.id}" aria-label="Status">${POST_ST.map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`:empty('Nenhuma postagem neste período.');
-    const nav=sub!=='lista'?`<span class="nav3"><button class="btn sm" data-a="plNav" data-s="-1" aria-label="Anterior">‹</button><button class="btn sm" data-a="setU" data-k="plRef" data-v="${N.date}">Hoje</button><button class="btn sm" data-a="plNav" data-s="1" aria-label="Próximo">›</button></span>`:'';
-    body=`<div class="toolbar"><h2>${esc(label)}</h2>${nav}<select data-f="plPilar" aria-label="Pilar"><option value="">Todos os pilares</option>${pilares().map(x=>`<option${x===fp?' selected':''}>${esc(x)}</option>`).join('')}</select><select data-f="plSt" aria-label="Status"><option value="">Todos os status</option>${POST_ST.map(x=>`<option${x===fs?' selected':''}>${x}</option>`).join('')}</select></div>${grid}
-    ${semData.length?`<details class="crit"><summary>${semData.length} postagem(ns) ainda sem data</summary><div class="cards">${semData.map(card).join('')}</div></details>`:''}
-    ${sub!=='lista'?`<div class="cols2"><section class="panel"><h2>Distribuição por pilar</h2>${pv.length?bars(pilares().map(l=>({l,v:pc[l]||0})).concat(pc['Sem pilar']?[{l:'Sem pilar',v:pc['Sem pilar']}]:[])):'<p class="small muted">Sem postagens no período.</p>'}</section><section class="panel"><h2>Distribuição por objetivo</h2>${pv.length?bars(OBJETIVOS.map(l=>({l,v:oc[l]||0})).filter(r=>r.v).concat(oc['Sem objetivo']?[{l:'Sem objetivo',v:oc['Sem objetivo']}]:[])):'<p class="small muted">Sem postagens no período.</p>'}</section></div>
-    <section class="panel"><h2>Leitura do equilíbrio</h2><ul class="recs">${recomendacoes(pv).map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="small muted">Sem proporção fixa: são alertas calculados a partir das postagens planejadas e dos resultados registrados em Performance.</p></section>`:''}`;
+    const from=sub==='semana'?addDays(ref,-dow(ref)):ref,to=addDays(from,sub==='semana'?6:14);
+    const label=`${sub==='semana'?'Semana':'15 dias'}: ${brShort(from)} a ${brShort(to)}`;
+    const fo=U('plObj',''),fs=U('plSt','');
+    const ps=list('posts').filter(p=>p.date>=from&&p.date<=to&&(!fo||p.objetivo===fo)&&(!fs||p.status===fs)).sort((a,b)=>a.date.localeCompare(b.date)||(a.hora||'').localeCompare(b.hora||''));
+    const semData=list('posts').filter(p=>!p.date&&p.status!=='Cancelado');
+    const pv=ps.filter(p=>p.status!=='Cancelado'),{oc}=distribuicao(pv);
+    const row=p=>{const rot=p.roteiroId&&get('roteiros',p.roteiroId);return`<article class="pitem${p.status==='Publicado'?' done':''}" data-a="editPost" data-id="${p.id}" tabindex="0">
+      <div class="pt1"><span class="ph1">${p.hora?esc(p.hora):'—'}</span><div class="pmain"><b>${esc(p.titulo)}${ex(p)}</b><span class="pmeta">${esc(p.plataforma||'')} · ${esc(p.formato||'')}${p.objetivo?' · '+esc(p.objetivo):''}${p.pilar?' · '+esc(p.pilar):''}</span></div><select class="st" data-a="postSt" data-id="${p.id}" aria-label="Status">${POST_ST.map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select></div>
+      ${p.tema||p.legenda||rot?`<div class="pdesc">${p.tema?`<p><span>Tema</span>${esc(p.tema)}</p>`:''}${p.legenda?`<p><span>Legenda</span>${esc(p.legenda.length>240?p.legenda.slice(0,240)+'…':p.legenda)}</p>`:''}${rot?`<p><span>Roteiro</span>${esc(rot.titulo)}</p>`:''}</div>`:'<p class="pdesc muted small">Sem descrição. Abra para preencher tema e legenda.</p>'}</article>`};
+    const days=[];for(let k=from;k<=to;k=addDays(k,1))days.push(k);
+    const lst=`<div class="plist2">${days.map(k=>{const dp=ps.filter(p=>p.date===k);return`<section class="pday${k===N.date?' today':''}"><h3><span>${DW[dow(k)].replace(/^./,c=>c.toUpperCase())}, ${brShort(k)}${k===N.date?' · hoje':''}</span><button class="linkb" data-a="newPost" data-d="${k}">+ postagem</button></h3>${dp.map(row).join('')}</section>`}).join('')}</div>`;
+    const step=sub==='semana'?7:15;
+    const nav=`<span class="nav3"><button class="btn sm" data-a="plNav" data-s="-${step}" aria-label="Anterior">‹</button><button class="btn sm" data-a="setU" data-k="plRef" data-v="${N.date}">Hoje</button><button class="btn sm" data-a="plNav" data-s="${step}" aria-label="Próximo">›</button></span>`;
+    body=`<div class="toolbar"><h2>${esc(label)}</h2>${nav}<select data-f="plObj" aria-label="Objetivo"><option value="">Todos os objetivos</option>${OBJETIVOS.map(x=>`<option${x===fo?' selected':''}>${esc(x)}</option>`).join('')}</select><select data-f="plSt" aria-label="Status"><option value="">Todos os status</option>${POST_ST.map(x=>`<option${x===fs?' selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="cols2 wide-l plan"><div>${lst}${semData.length?`<details class="crit"><summary>${semData.length} postagem(ns) ainda sem data</summary>${semData.map(row).join('')}</details>`:''}</div>
+    <div><section class="panel"><h2>Distribuição por objetivo</h2>${pv.length?bars(OBJETIVOS.map(l=>({l,v:oc[l]||0})).concat(oc['Sem objetivo']?[{l:'Sem objetivo',v:oc['Sem objetivo']}]:[])):'<p class="small muted">Sem postagens no período.</p>'}</section>
+    <section class="panel"><h2>Leitura do período</h2><ul class="recs">${recomendacoes(pv).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section></div></div>`;
   }
   return head('Planner de conteúdo',`${list('posts').filter(p=>p.status!=='Publicado'&&p.status!=='Cancelado').length} postagem(ns) por publicar · ${list('ideias').filter(i=>i.status!=='Virou postagem').length} ideia(s) no backlog`,`<button class="btn" data-a="genIdeas">Gerar ideias</button><button class="btn pri" data-a="newPost">${ic('plus',18)} Postagem</button>`)+
   `<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="plSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
@@ -259,7 +261,7 @@ function viewIdeias(){
 
 /* ---------- ações ---------- */
 Object.assign(A,{
-  calSel:el=>setU('calSel',el.dataset.d),calOpen:el=>openCalItem(el.dataset.k,el.dataset.id),
+  calSel:el=>{const P=U('calP',{});if(P.de||P.ate)setU('calP',{},false);setU('calSel',el.dataset.d)},calOpen:el=>openCalItem(el.dataset.k,el.dataset.id),
   calNav:el=>{const s=+el.dataset.s,v=U('calV','semana'),sel=U('calSel',today());if(v==='mes'){const[y,m]=sel.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+s,1));setU('calSel',kFrom(d.getTime()))}else setU('calSel',addDays(sel,7*s))},
   newAtv:el=>editAtv(null,el.dataset.d?{date:el.dataset.d}:{}),editAtv:el=>editAtv(el.dataset.id),
   atvDone:el=>{const a=get('atividades',el.dataset.id);save('atividades',{...a,done:!a.done});toast(a.done?'Atividade reaberta.':'Atividade concluída.')},
@@ -268,7 +270,7 @@ Object.assign(A,{
   editContato:el=>editContato(el.dataset.id),followDone:el=>{const c=get('contatos',el.dataset.id);save('contatos',{...c,feito:true});toast('Follow-up marcado como feito.')},
   newModelo:()=>editModelo(),editModelo:el=>editModelo(el.dataset.id),copyModelo:el=>copyText(fillModelo(get('modelos',el.dataset.id).texto)),
   newPost:el=>editPost(null,el.dataset.d?{date:el.dataset.d}:{}),editPost:el=>editPost(el.dataset.id),
-  plNav:el=>{const s=+el.dataset.s,sub=U('plSub','semana'),r=U('plRef',today());if(sub==='mes'){const[y,m]=r.split('-').map(Number);setU('plRef',kFrom(Date.UTC(y,m-1+s,1)))}else setU('plRef',addDays(r,7*s))},
+  plNav:el=>{const r=U('plRef',today());setU('plRef',addDays(r,+el.dataset.s))},
   newIdea:()=>editIdea(),editIdea:el=>editIdea(el.dataset.id),ideaPost:el=>ideaToPost(el.dataset.id),
   ideaSel:el=>{const i=get('ideias',el.dataset.id);save('ideias',{...i,status:'Selecionada',date:i.date||''});toast(i.date?'Ideia selecionada. Ela aparece no calendário.':'Ideia selecionada. Dê uma data para ela aparecer no calendário.')},
 });
