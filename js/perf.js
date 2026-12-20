@@ -217,7 +217,33 @@ export function viewPerformance(arg){
     (ps.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Publicação</th><th>Data</th><th>Pilar · formato</th><th>Medições</th><th>Alcance</th><th>Engajamento</th><th>% assistido</th></tr></thead><tbody>${ps.map(p=>{const m=latest(p),c=calc(p,m);return`<tr class="click" data-a="go" data-r="pub" data-arg="${p.id}"><td><b>${esc(p.nome)}</b>${ex(p)}<br><span class="small muted">${esc(p.plataforma)}</span></td><td>${br(p.date)}</td><td>${esc(p.pilar||'—')} · ${esc(p.formato)}</td><td>${(p.medicoes||[]).length}</td><td>${num(c.alcance)}</td><td>${pct(c.eng)}</td><td>${pct(c.pctA)}</td></tr>`}).join('')}</tbody></table></div>`:empty('Nenhuma publicação cadastrada. Registre o que foi ao ar e as métricas em 24 horas, 7 dias e 30 dias.','<button class="btn pri" data-a="newPub">Cadastrar publicação</button>'));
   }
   else if(sub==='exp')body=viewExp();else if(sub==='comparar')body=comparar();else if(sub==='relatorios')body=relatorios();else if(sub==='estrategia')body=estrategia();else body=inteligencia();
-  return head('Performance',pl(list('publicacoes').length,'publicação registrada','publicações registradas'),`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+perfKPIs()+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
+  return head('Suas redes',`instagram + tiktok · ${pl(list('publicacoes').length,'publicação registrada','publicações registradas')}`,`<button class="btn pri" data-a="newPub">${ic('plus',18)} Publicação</button>`)+redesTopo()+`<div class="tabs">${tabs.map(([v,l])=>`<button data-a="setU" data-k="pfSub" data-v="${v}" aria-selected="${sub===v}">${l}</button>`).join('')}</div>`+body;
+}
+
+/* ---------- suas redes: seguidores somados, melhor post e o que os números dizem (só com dados registrados) ---------- */
+const REDES=[['Instagram','instagram','#8E3A5E'],['TikTok','tiktok','#B8502F']];
+function redesTopo(){
+  const seg=list('seguidores').filter(s=>isKey(s.data)&&s.total!=null).sort((a,b)=>a.data.localeCompare(b.data));
+  const ult={};for(const s of seg)for(const[r]of REDES)if((s.plataforma||'')===r)ult[r]=s;
+  const tot=REDES.reduce((a,[r])=>a+(ult[r]?+ult[r].total:0),0);
+  const pubs=r=>list('publicacoes').filter(p=>norm(p.plataforma).includes(norm(r))).map(p=>({p,m:latest(p)})).filter(x=>x.m&&x.m.views!=null).sort((a,b)=>(a.p.date||'').localeCompare(b.p.date||''));
+  const all=list('publicacoes').map(p=>latest(p)).filter(m=>m&&m.views!=null),vt=all.reduce((a,m)=>a+(+m.views||0),0);
+  if(!tot&&!all.length)return`<section class="redes0"><p class="muted">Registre seguidores em <b>Estratégia e meta</b> e as métricas das publicações para ver aqui o total nas duas redes, o melhor post e o que os números dizem.</p></section>`;
+  const cs=pubsWithData().map(p=>calc(p,latest(p))),avgK=k=>{const v=cs.map(c=>c[k]).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const fm=v=>v>=1e4?`${(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`:num(v);
+  const diz=[];
+  const cards=REDES.map(([r,lb,cor])=>{const L=pubs(r).slice(-10);const sg=ult[r]?+ult[r].total:null;
+    if(!L.length)return`<section class="rcard"><h2>${lb}</h2><p class="muted small">${sg!=null?`${fm(sg)} seguidores. `:''}Sem publicações com visualizações registradas.</p></section>`;
+    const v=L.reduce((a,x)=>a+(+x.m.views||0),0),med=v/L.length,sv=L.reduce((a,x)=>a+(+x.m.salvos||0),0),best=L.reduce((a,x)=>(+x.m.views||0)>(+a.m.views||0)?x:a,L[0]),mx=Math.max(1,...L.map(x=>+x.m.views||0));
+    const ers=L.map(x=>calc(x.p,x.m).eng).filter(e=>e!=null&&isFinite(e)),er=ers.length?ers.reduce((a,b)=>a+b,0)/ers.length:null;
+    if(sg)diz.push([lb,`no ${lb}, cada post chega a <em>${(med/sg).toLocaleString('pt-BR',{maximumFractionDigits:1})}×</em> o seu número de seguidores`,`média de ${fm(Math.round(med))} visualizações para ${fm(sg)} seguidores, nas últimas ${pl(L.length,'publicação','publicações')}.`]);
+    return`<section class="rcard"><h2>${lb}</h2><div class="rkp"><div><b>${sg!=null?fm(sg):'—'}</b><span>seguidores</span></div><div><b>${fm(Math.round(med))}</b><span>views por post</span></div><div><b>${fm(sv)}</b><span>salvamentos</span></div><div><b>${er!=null?pct(er):'—'}</b><span>engajamento</span></div></div>
+    <button class="rbest" data-a="go" data-r="pub" data-arg="${best.p.id}"><span class="th">${fm(+best.m.views)}</span><span><small>seu melhor post · ${brShort(best.p.date)}</small><b>${esc(best.p.nome)}</b><small>${[['curtidas','curtidas'],['salvos','salvos'],['comentarios','comentários']].filter(([k])=>best.m[k]!=null).map(([k,l])=>`${fm(+best.m[k])} ${l}`).join(' · ')}</small></span></button>
+    <p class="small muted">views por post, do mais antigo ao mais novo</p><div class="vbars">${L.map(x=>`<div class="${x===best?'top':''}" title="${esc(x.p.nome)}: ${fm(+x.m.views)}"><small>${fm(+x.m.views)}</small><i style="height:${Math.max(3,(+x.m.views||0)/mx*100)}%;${x===best?`background:${cor}`:''}"></i></div>`).join('')}</div></section>`}).join('');
+  const sv=list('publicacoes').map(p=>({p,m:latest(p)})).filter(x=>x.m&&x.m.views>0&&x.m.salvos!=null).sort((a,b)=>b.m.salvos/b.m.views-a.m.salvos/a.m.views)[0];
+  if(sv)diz.push(['o que salva',`“${esc(sv.p.nome)}” foi o mais <em>salvo</em> por visualização`,`${pct(sv.m.salvos/sv.m.views*100)} de quem viu guardou. Pode valer uma parte 2.`]);
+  return`<section class="rtopo"><div><b class="rbig">${tot?fm(tot):'—'}</b><p>pessoas te seguindo <em>nas duas redes</em></p>${!tot?`<p class="small muted">registre seguidores do Instagram e do TikTok em <button class="linkb" data-a="setU" data-k="pfSub" data-v="estrategia">Estratégia e meta</button></p>`:''}${tot?`<div class="rsplit">${REDES.map(([r,,c])=>ult[r]?`<i style="width:${ult[r].total/tot*100}%;background:${c}"></i>`:'').join('')}</div><p class="small">${REDES.map(([r,lb,c])=>`<span class="rleg"><i style="background:${c}"></i>${lb} ${ult[r]?fm(+ult[r].total):'—'}</span>`).join('')}</p>`:''}</div><div class="rside"><div><b>${fm(vt)}</b><span>views somando as publicações</span></div><div><b>${num(avgK('alcance'))}</b><span>alcance médio</span></div><div><b>${pct(avgK('eng'))}</b><span>engajamento médio</span></div><div><b>${pct(avgK('pctA'))}</b><span>% assistido médio</span></div></div></section>
+  <div class="rgrid">${cards}</div>${diz.length?`<section class="diz">${diz.map(d=>`<div class="dcard"><span class="tag">${esc(d[0])}</span><h3>${d[1]}</h3><p class="small muted">${esc(d[2])}</p></div>`).join('')}</section>`:''}`;
 }
 /* KPIs do topo: médias da última medição de cada publicação, só com dados registrados */
 function perfKPIs(){
