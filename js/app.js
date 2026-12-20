@@ -6,12 +6,13 @@ import {viewJobs,viewJob,viewEmpresa,viewFinanceiro,changeActions} from './jobs.
 import {viewCalendario,viewAbordagem,viewPlanner,changeActions2,ensureModelos} from './agenda.js';
 import {viewCriacao,viewBriefing,viewRoteiro,binders,rotSave,rotDirty} from './criacao.js';
 import {viewPerformance,viewPub} from './perf.js';
+import {viewPauta,viewPost} from './central.js';
 import {initSync,onSyncStatus,syncConfigured} from './sync.js';
 import {viewVisao,viewPortfolio,viewConfig,bindConfig,buscar,abrirResultado,sinoCount,checarPush} from './geral.js';
 
-const NAV=[['visao','Visão geral','home'],['jobs','Jobs e entregas','jobs'],['calendario','Calendário','cal'],['abordagem','Abordagem','crm'],['planner','Planner de conteúdo','plan'],['criacao','Criação e roteiros','pen'],['performance','Performance','chart'],['financeiro','Financeiro','money'],['portfolio','Portfólio e links','link']];
+const NAV=[['visao','Visão geral','home'],['pauta','Pauta de hoje','spark'],['post','Novo post','img'],['jobs','Jobs e entregas','jobs'],['calendario','Calendário','cal'],['abordagem','Abordagem','crm'],['planner','Planner de conteúdo','plan'],['criacao','Criação e roteiros','pen'],['performance','Suas redes','chart'],['financeiro','Financeiro','money'],['portfolio','Portfólio e links','link']];
 const PARENT={job:'jobs',empresa:'jobs',briefing:'criacao',roteiro:'criacao',pub:'performance'};
-const ROUTES={visao:viewVisao,jobs:viewJobs,job:viewJob,empresa:viewEmpresa,calendario:viewCalendario,abordagem:viewAbordagem,planner:viewPlanner,criacao:viewCriacao,briefing:viewBriefing,roteiro:viewRoteiro,performance:viewPerformance,pub:viewPub,financeiro:viewFinanceiro,portfolio:viewPortfolio,config:viewConfig};
+const ROUTES={visao:viewVisao,pauta:viewPauta,post:viewPost,jobs:viewJobs,job:viewJob,empresa:viewEmpresa,calendario:viewCalendario,abordagem:viewAbordagem,planner:viewPlanner,criacao:viewCriacao,briefing:viewBriefing,roteiro:viewRoteiro,performance:viewPerformance,pub:viewPub,financeiro:viewFinanceiro,portfolio:viewPortfolio,config:viewConfig};
 const CHANGE={...changeActions,...changeActions2};
 
 function parseHash(){const h=decodeURIComponent(location.hash.slice(1));const[r,...a]=h.split('/');R.route=ROUTES[r]?r:'visao';R.arg=a.join('/')}
@@ -90,7 +91,7 @@ function bindSearch(){
 function closeDrawer(){document.body.classList.remove('drawer')}
 function shell(){
   $('nav').innerHTML=NAV.map(([r,l,i])=>`<a href="#${r}" data-nav="${r}">${ic(i,19)}<span>${l}</span></a>`).join('')+`<a href="#config" data-nav="config" class="navcfg">${ic('cog',19)}<span>Configurações</span></a>`;
-  $('bnav').innerHTML=[['visao','Início','home'],['jobs','Jobs','jobs'],['calendario','Agenda','cal'],['planner','Planner','plan']].map(([r,l,i])=>`<a href="#${r}" data-nav="${r}">${ic(i,22)}<span>${l}</span></a>`).join('')+`<button type="button" id="moreBtn" aria-label="Abrir menu completo">${ic('menu',22)}<span>Mais</span></button>`;
+  $('bnav').innerHTML=[['visao','Início','home'],['pauta','Pauta','spark'],['post','Post','img'],['jobs','Jobs','jobs']].map(([r,l,i])=>`<a href="#${r}" data-nav="${r}">${ic(i,22)}<span>${l}</span></a>`).join('')+`<button type="button" id="moreBtn" aria-label="Abrir menu completo">${ic('menu',22)}<span>Mais</span></button>`;
   $('menuBtn').innerHTML=ic('menu',22);$('bell').innerHTML=ic('bell',20)+'<span id="bellN" class="badge" hidden></span>';$('sIc').innerHTML=ic('search',18);
   $('menuBtn').onclick=$('moreBtn').onclick=()=>document.body.classList.toggle('drawer');
   $('scrim').onclick=closeDrawer;

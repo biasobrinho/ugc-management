@@ -173,7 +173,10 @@ function jobCard(j){
   <p class="meta">${isKey(p)?'Prazo '+br(p):'Sem prazo'} ${isKey(p)&&jobAtivo(j)?tag(d.t,d.cls):''}</p>
   <select class="st" data-a="jobSt" data-id="${j.id}" aria-label="Status do job">${stOpts(j.status,etapasJob(j).includes(j.status)?etapasJob(j):[j.status,...etapasJob(j)])}</select></article>`;
 }
-export function head(t,sub,act=''){return`<div class="vhead"><div><h1>${esc(t)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="vact">${act}</div></div>`}
+const TTL={'Visão geral':['visão','geral'],'Pauta de hoje':['pauta','de hoje'],'Novo post':['novo','post'],'Jobs e entregas':['jobs','e entregas'],'Calendário':['calendário',''],'Abordagem':['abordagem',''],'Planner de conteúdo':['planner','de conteúdo'],'Criação':['criação',''],'Performance':['suas','redes'],'Suas redes':['suas','redes'],'Financeiro':['financeiro',''],'Portfólio e links':['portfólio','e links'],'Configurações':['configurações','']};
+const STK='<svg class="stk s1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l4.5 12.5L37 20l-12.5 4.5L20 38l-4.5-13.5L3 20l12.5-5.5z" fill="#fff" stroke="#3A1F2D" stroke-width="1.5"/></svg><svg class="stk s2" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 20C20 4 6 6 6 16s14 12 24 4c10 8 24 6 24-4S40 4 30 20z" fill="#B8502F" stroke="#3A1F2D" stroke-width="1.5"/><path d="M30 20l-8 18M30 20l8 18" stroke="#B8502F" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="20" r="4" fill="#3A1F2D"/></svg><svg class="stk s3" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l3 13 13 3-13 3-3 13-3-13-13-3 13-3z" fill="#F6D9A8" stroke="#3A1F2D" stroke-width="1.5"/></svg>';
+/* cabeçalho no padrão da central: toldo listrado com etiqueta de papel; html pronto em o.html (já escapado) */
+export function head(t,sub,act='',o={}){const tt=TTL[t];const h=o.html||(tt?`${esc(tt[0])}${tt[1]?` <em>${esc(tt[1])}</em>`:''}`:esc(t));return`<div class="vhead toldo${tt||o.html?' cv':''}"><div class="etq">${sub?`<p>${esc(sub)}</p>`:''}<h1>${h}</h1></div>${STK}<div class="vact">${act}</div></div>`}
 
 /* ---------- JOB: detalhe ---------- */
 export function viewJob(id){
