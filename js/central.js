@@ -6,6 +6,7 @@ import {A,go,rerender,U,setU} from './nav.js';
 import {ai,aiOn} from './ai.js';
 import {binders} from './criacao.js';
 import {head} from './jobs.js';
+import {W,H,COR,CORN,LAY,SEQ,FONTS,ARROBA,base,draw} from './slides.js';
 
 /* ---------- fotos ---------- */
 let FOTOS=[],fotosOk=false;const IMG={};
@@ -19,66 +20,24 @@ function shrink(file){return new Promise(res=>{const u=URL.createObjectURL(file)
 async function addFotos(files){let n=0;for(const f of files){if(!f.type.startsWith('image/'))continue;const src=await shrink(f);if(!src)continue;const id=uid();await fotoPut({id,src,t:Date.now()});await imgOf(id);n++}
   if(n){toast(pl(n,'foto guardada','fotos guardadas')+' neste aparelho.');const p=curPost();if(p){fotosSeq(p.slides);persist()}if(dlg?.open){fillEd();redraw()}rerender()}}
 
-/* ---------- desenho dos slides (1080×1350) ---------- */
-const W=1080,H=1350;
-const COR={branco:'#FFFFFF',osso:'#F2E8DA',rosa:'#EBCAD5',mel:'#F6D9A8',ferr:'#B8502F',ameixa:'#3A1F2D',cafe:'#211713',oliva:'#626B4A'};
-const CORN={branco:'branco',osso:'osso',rosa:'rosa',mel:'mel',ferr:'ferrugem',ameixa:'ameixa',cafe:'café',oliva:'oliva'};
-const FONTES={forte:['900','"Sofia Sans Condensed"'],fina:['400','"Sofia Sans Condensed"'],classica:['400','"Instrument Serif"'],mao:['600','Caveat'],simples:['700','Montserrat']};
-const FN={forte:'forte',fina:'fina',classica:'clássica',mao:'à mão',simples:'simples'};
-const ESTILOS={cheia:'foto cheia',polaroid:'polaroid',janela:'janelinha',papel:'papel',pb:'preto e branco',liso:'sem foto'};
-const FUNDOS={nada:'nenhum',faixa:'faixa',papel:'papel'};
-const CORES=Object.keys(COR);
-const base=s=>Object.assign({texto:'',apoio:'',estilo:'cheia',fonte:'forte',size:100,cor:null,hl:null,fundo:'nada',bg:'ameixa',foto:null,x:.08,y:.62,zoom:100},s);
-const dark=c=>['ameixa','cafe','ferr','oliva'].includes(c);
-const arroba=()=>D.cfg.arroba||'@biasobrinho';
-function parse(t){return String(t||'').split('\n').map(l=>{const seg=[];l.split(/(\*[^*]+\*)/).forEach(p=>{if(!p)return;if(/^\*[^*]+\*$/.test(p))seg.push({t:p.slice(1,-1),h:1});else seg.push({t:p,h:0})});return seg})}
-function cover(ctx,img,x,y,w,h,zoom,gray){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();const k=Math.max(w/img.width,h/img.height)*(zoom||100)/100;const iw=img.width*k,ih=img.height*k;if(gray)ctx.filter='grayscale(1) contrast(1.1)';ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.restore()}
-function star(ctx,x,y,r,fill){ctx.save();ctx.translate(x,y);ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rad=i%2?r*.38:r;ctx.lineTo(Math.cos(a-Math.PI/2)*rad,Math.sin(a-Math.PI/2)*rad)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.restore()}
-function ph(ctx,x,y,w,h){ctx.fillStyle=COR.rosa;ctx.fillRect(x,y,w,h);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='rgba(255,255,255,.45)';for(let i=x-h;i<x+w;i+=60){ctx.beginPath();ctx.moveTo(i,y+h);ctx.lineTo(i+h,y);ctx.lineTo(i+h+26,y);ctx.lineTo(i+26,y+h);ctx.fill()}ctx.restore();star(ctx,x+w/2,y+h/2,70,'#fff')}
-function rr(ctx,x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
-function wrap(ctx,t,x,y,mw,lh){let l='',n=0;for(const w of t.split(' ')){const tt=l?l+' '+w:w;if(ctx.measureText(tt).width>mw&&l){ctx.fillText(l,x,y+n*lh);l=w;n++}else l=tt}ctx.fillText(l,x,y+n*lh)}
-function framed(ctx,img,s,rot,frame){ctx.save();ctx.translate(W/2,H*.4);ctx.rotate(rot);ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=40;ctx.shadowOffsetY=16;ctx.fillStyle='#fff';
-  if(frame==='polaroid'){ctx.fillRect(-380,-400,760,860);ctx.shadowColor='transparent';if(img)cover(ctx,img,-345,-365,690,690,s.zoom);else ph(ctx,-345,-365,690,690)}
-  else{rr(ctx,-410,-380,820,760,34);ctx.fill();ctx.shadowColor='transparent';[COR.ferr,COR.mel,COR.oliva].forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(-360+i*44,-334,13,0,7);ctx.fill()});ctx.save();rr(ctx,-380,-296,760,646,20);ctx.clip();if(img)cover(ctx,img,-380,-296,760,646,s.zoom);else ph(ctx,-380,-296,760,646);ctx.restore()}
-  ctx.restore()}
-export function draw(ctx,s,opt={}){
-  s=base(s);const img=s.foto?IMG[s.foto]:null,dk=dark(s.bg);
-  ctx.save();ctx.clearRect(0,0,W,H);ctx.fillStyle=COR[s.bg]||COR.ameixa;ctx.fillRect(0,0,W,H);
-  let est=s.estilo;if(!img&&(est==='cheia'||est==='pb'))est='liso';
-  const full=est==='cheia'||est==='pb',frame=est==='polaroid'||est==='janela';
-  if(full){cover(ctx,img,0,0,W,H,s.zoom,est==='pb');const g=ctx.createLinearGradient(0,H*.35,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,14,.65)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
-  else if(est==='liso'){ctx.globalAlpha=dk?.08:.22;ctx.fillStyle=dk?'#fff':COR.ameixa;for(let x=0;x<W;x+=90)ctx.fillRect(x,0,45,H);ctx.globalAlpha=1}
-  else if(frame)framed(ctx,img,s,est==='polaroid'?-.04:.025,est);
-  else if(est==='papel'){if(img){cover(ctx,img,0,0,W,H,s.zoom);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(0,0,W,H)}else{ctx.globalAlpha=dk?.08:.2;ctx.fillStyle=dk?'#fff':COR.ameixa;for(let x=0;x<W;x+=60)for(let y=0;y<H;y+=60)if((x+y)/60%2===0)ctx.fillRect(x,y,60,60);ctx.globalAlpha=1}}
-  const onPhoto=full||(est==='papel'&&img);
-  const lines=parse(s.texto),f=FONTES[s.fonte]||FONTES.forte,fs=Math.round(118*s.size/100*(s.fonte==='mao'?1.15:1));
-  let cor=s.cor?COR[s.cor]:s.fundo==='papel'?COR.ameixa:frame?(dk?'#fff':COR.ameixa):onPhoto?'#fff':(dk?'#fff':COR.ameixa);
-  if(s.fundo==='faixa'&&!s.cor)cor=dk&&!onPhoto&&!frame?COR.ameixa:'#fff';
-  const hl=s.hl?COR[s.hl]:(cor==='#fff'||cor===COR.branco?COR.rosa:COR.ferr);
-  const fN=`${f[0]} ${fs}px ${f[1]}, sans-serif`,fH=`italic 400 ${Math.round(fs*1.12)}px "Instrument Serif", serif`;
-  const meas=g=>{ctx.font=g.h&&s.fonte!=='mao'?fH:fN;return ctx.measureText(g.t).width};
-  let k=1;const maxW=W*.84;for(const l of lines){const w=l.reduce((a,g)=>a+meas(g),0);if(w*k>maxW)k=maxW/w}
-  const lh=fs*.98*k,tw=Math.max(1,...lines.map(l=>l.reduce((a,g)=>a+meas(g),0)*k)),th=lines.length*lh;
-  let x=s.x*W,y=s.y*H;if(frame){y=Math.max(y,H*.78)}
-  x=Math.max(30,Math.min(x,W-tw-30));y=Math.max(30,Math.min(y,H-th-(s.apoio?110:40)));
-  const box={x:x-24,y:y-18,w:tw+48,h:th+28+(s.apoio?70:0)};
-  if(s.fundo==='faixa'){ctx.fillStyle=dk&&!onPhoto&&!frame?'#fff':COR.ameixa;rr(ctx,box.x,box.y,box.w,box.h,10);ctx.fill()}
-  if(s.fundo==='papel'){ctx.save();ctx.translate(box.x+box.w/2,box.y+box.h/2);ctx.rotate(-.025);ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;ctx.fillStyle='#FFFDF8';ctx.fillRect(-box.w/2-10,-box.h/2-8,box.w+20,box.h+16);ctx.restore()}
-  lines.forEach((l,i)=>{let cx=x;const by=y+lh*(i+.82);for(const g of l){ctx.font=(g.h&&s.fonte!=='mao'?fH:fN).replace(/(\d+)px/,(m,n)=>Math.round(n*k)+'px');ctx.fillStyle=g.h?hl:cor;if(onPhoto&&s.fundo==='nada'){ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=18}ctx.fillText(g.t,cx,by);ctx.shadowColor='transparent';cx+=ctx.measureText(g.t).width}});
-  if(s.apoio){ctx.font='500 38px Montserrat, sans-serif';ctx.fillStyle=cor;ctx.globalAlpha=.9;wrap(ctx,s.apoio,x,y+th+52,Math.max(tw,600),46);ctx.globalAlpha=1}
-  ctx.font='700 26px Montserrat, sans-serif';ctx.fillStyle=onPhoto||(dk&&!frame)?'rgba(255,255,255,.9)':COR.ameixa;ctx.fillText(arroba().toUpperCase(),60,80);
-  if(!opt.noStar){star(ctx,W-120,140,46,dk&&est==='liso'?COR.mel:COR.rosa);star(ctx,W-200,230,22,'#fff')}
-  if(opt.sel){ctx.strokeStyle=COR.ferr;ctx.lineWidth=4;ctx.setLineDash([14,10]);ctx.strokeRect(box.x,box.y,box.w,box.h);ctx.setLineDash([])}
-  ctx.restore();return box}
-function mini(s){const c=document.createElement('canvas');c.width=W;c.height=H;draw(c.getContext('2d'),s);return c}
+/* ---------- desenho dos slides: identidade "Sobre mim" (slides.js) ---------- */
+const imgFn=id=>IMG[id]||null;
+const arroba=()=>ARROBA;
+/* slides antigos (texto/apoio/estilo) viram layouts novos */
+function migra(s,i,n){if(s&&s.layout&&LAY[s.layout])return base(s);s=s||{};const lay=i===0?'capa':i===n-1&&n>2?'cta':'frase';
+  return base({layout:lay,titulo:String(s.texto||''),texto:lay==='cta'?'':String(s.apoio||''),cta:lay==='cta'?String(s.apoio||''):'',fotos:s.foto?[s.foto]:[],zoom:s.zoom||100})}
+function migraPost(p){if(!p||!Array.isArray(p.slides))return false;let mud=false;p.slides=p.slides.map((s,i,a)=>{if(s&&s.layout&&LAY[s.layout])return s;mud=true;return migra(s,i,a.length)});return mud}
+function mini(s,i=0,n=1){const c=document.createElement('canvas');c.width=W;c.height=H;draw(c.getContext('2d'),s,{i,n,img:imgFn});return c}
 let fontsReady=null;
-const loadFonts=()=>fontsReady||(fontsReady=Promise.all(['900 40px "Sofia Sans Condensed"','400 40px "Sofia Sans Condensed"','italic 400 40px "Instrument Serif"','400 40px "Instrument Serif"','600 40px Caveat','700 40px Montserrat','500 40px Montserrat'].map(f=>document.fonts.load(f).catch(()=>{}))));
+const loadFonts=()=>fontsReady||(fontsReady=Promise.all(FONTS.map(f=>document.fonts.load(f).catch(()=>{}))));
+const fontsOk=()=>document.fonts.check('800 20px "Bricolage Grotesque"')&&document.fonts.check('italic 600 20px Newsreader');
 
 /* ---------- PAUTA DE HOJE ---------- */
-const EST_SEQ=['papel','cheia','janela','polaroid','cheia','liso'],BG_SEQ=['ameixa','ferr','rosa','osso','oliva','mel'];
+const BG_SEQ=['ameixa','oliva','ferr','cafe','osso'];
+const tituloRico=t=>{const w=String(t||'').trim().split(/\s+/);if(w.length<2||/[*~]/.test(t))return String(t||'');const k=Math.max(1,Math.ceil(w.length/3));return w.slice(0,-k).join(' ')+' *'+w.slice(-k).join(' ')+'*'};
 const naPauta=i=>(i.status==='Nova'||i.status==='Selecionada')&&i.fonte!=='anotacao';
 const noBanco=i=>i.fonte==='anotacao'&&i.status!=='Descartada'&&i.status!=='Virou postagem';
-function capaDe(i,n){const c=i.capa||{};const t=c.texto||String(i.titulo||'').split(' ').reduce((a,w,j,arr)=>{const lin=a[a.length-1];if((lin+' '+w).length>14&&lin)a.push(w);else a[a.length-1]=(lin?lin+' ':'')+w;return a},['']).slice(0,3).map((l,j,arr)=>j===arr.length-1&&!/\*/.test(l)?l.replace(/(\S+)$/,'*$1*'):l).join('\n');return base({texto:t,estilo:c.estilo||EST_SEQ[n%6],bg:c.bg||BG_SEQ[n%6],foto:FOTOS.length&&!['liso'].includes(c.estilo||EST_SEQ[n%6])?FOTOS[n%FOTOS.length].id:null})}
+function capaDe(i,n){return base({layout:'frase',bg:BG_SEQ[n%BG_SEQ.length],kicker:i.formato||'ideia',titulo:tituloRico(i.titulo),texto:i.gancho?String(i.gancho).slice(0,140):''})}
 export function viewPauta(){
   const ids=list('ideias').filter(naPauta).sort((a,b)=>((b.status==='Selecionada')-(a.status==='Selecionada'))||((b.criado||0)-(a.criado||0)));
   const banco=list('ideias').filter(noBanco).sort((a,b)=>(b.criado||0)-(a.criado||0));
@@ -105,8 +64,20 @@ async function radar(){
 /* ---------- NOVO POST ---------- */
 let tab='roteiro',curId=null;
 const curPost=()=>curId?get('posts',curId):null;
-function fotosSeq(sl){if(!FOTOS.length)return;sl.forEach((s,i)=>{if(s.foto==null&&s.estilo!=='liso')s.foto=FOTOS[i%FOTOS.length].id})}
-function slidesBase(tema,gancho){return[base({texto:capaDe({titulo:tema},0).texto,apoio:gancho?'':'',estilo:'cheia',bg:'ameixa'}),base({texto:'*1.* primeiro ponto',apoio:'explique em uma frase',estilo:'papel',bg:'osso',y:.4}),base({texto:'*2.* segundo ponto',apoio:'explique em uma frase',estilo:'janela',bg:'rosa'}),base({texto:'*3.* terceiro ponto',apoio:'explique em uma frase',estilo:'liso',bg:'ferr',y:.4}),base({texto:'salva pra\n*não esquecer*',apoio:'e me conta qual parte mais trava você',estilo:'polaroid',bg:'ameixa'})]}
+function fotosSeq(sl){if(!FOTOS.length)return;let k=0;sl.forEach(s=>{const need=LAY[s.layout]?.fotos||0;s.fotos=Array.isArray(s.fotos)?s.fotos.slice(0,need):[];for(let j=0;j<need;j++)if(!s.fotos[j]){s.fotos[j]=FOTOS[k%FOTOS.length].id;k++}})}
+/* base na ordem do post "Sobre mim": capa, chips + barra, cartão, numerada, faixa, frase forte, chamada final */
+function slidesBase(tema,gancho){return[
+  base({layout:'capa',kicker:'novo post',pre:'olha só,',titulo:tituloRico(tema),texto:gancho?String(gancho).slice(0,120):'',selo:'arrasta →'}),
+  base({layout:'lista',kicker:'o contexto',titulo:'o que você *precisa* saber',itens:['ponto um','ponto dois','ponto três'],extra:'resumo',texto:'explique em uma frase curta'}),
+  base({layout:'cartao',kicker:'na prática',titulo:'como isso *funciona*',texto:'primeiro bloco do cartão\n\nsegundo bloco do cartão',selo:'dica',texto2:'uma frase que fecha a ideia.'}),
+  base({layout:'numerada',kicker:'passo a passo',titulo:'faz assim:',itens:['primeiro passo','segundo passo','terceiro passo','quarto passo','quinto passo']}),
+  base({layout:'faixa',kicker:'o jeito bia',titulo:'sem enrolação,',extra:'papo de amiga.',itens:['O QUE É | explique em poucas palavras','POR QUE | o motivo que importa pra ela']}),
+  base({layout:'frase',kicker:'resumindo',titulo:'é *conversa,*\nnão ~publi.~',texto:'a frase que você quer que fique na cabeça.',selo:'salva esse post'}),
+  base({layout:'cta',kicker:'próximo passo',titulo:'me acompanha\n*por aqui.*',extra:'quer mais disso?',cta:'segue e salva pra não esquecer'})]}
+const RJSON='{"layout":"capa|lista|cartao|numerada|faixa|frase|cta","kicker":"rótulo curto em minúsculas","pre":"só na capa: abertura curta","titulo":"título curto, \\n quebra linha, *palavra* em destaque itálico, ~palavra~ riscada","texto":"texto de apoio curto","texto2":"só no cartao: frase final","itens":["só em lista (chips de 1 a 3 palavras), numerada (até 6 itens curtos) e faixa (\'RÓTULO | texto\', até 3)"],"extra":"lista: texto grande da barra; faixa: frase da faixa em itálico; cta: linha pequena da caixa","selo":"capa, cartao e frase: selo de até 3 palavras","cta":"só no cta: chamada da caixa"}';
+const sOut=s=>({layout:s.layout,kicker:s.kicker,pre:s.pre,titulo:s.titulo,texto:s.texto,texto2:s.texto2,itens:s.itens,extra:s.extra,selo:s.selo,cta:s.cta});
+function sIn(x,old){const lay=LAY[x?.layout]?x.layout:(old?.layout||'frase');const o=old&&old.layout===lay?old:{};const str=v=>v==null?'':String(v);
+  return base({...o,layout:lay,kicker:str(x.kicker),pre:str(x.pre),titulo:str(x.titulo),texto:str(x.texto),texto2:str(x.texto2),itens:Array.isArray(x.itens)?x.itens.map(str).filter(Boolean).slice(0,6):[],extra:str(x.extra),selo:str(x.selo),cta:str(x.cta)})}
 function setPost(p,msg){save('posts',p,msg)}
 async function criarPost(tema,ideia){
   await loadFonts();await fotosLoad();
@@ -119,11 +90,11 @@ async function criarPost(tema,ideia){
 }
 async function roteiroIA(id,ideia){
   const p=get('posts',id);
-  const v=await ai(`Monte o roteiro de um carrossel de 5 a 7 slides para o Instagram da Bia Sobrinho sobre: "${p.titulo}".${ideia?.gancho?` Gancho: "${ideia.gancho}".`:''}${ideia?.angulo||ideia?.desenvolvimento?` Ângulo: ${ideia.angulo||ideia.desenvolvimento}.`:''}${(ideia?.cenas||[]).length?` Sugestão de sequência: ${ideia.cenas.join(' | ')}.`:''}
-Escreva em minúsculas, frases curtas, papo de amiga com visão de negócio. Não invente números nem resultados.
-Responda só com JSON: {"fala":"mensagem curta sua para ela","slides":[{"texto":"título do slide em 1 a 3 linhas separadas por \\n, com *uma palavra* entre asteriscos para destaque","apoio":"frase de apoio curta ou vazio"}],"legenda":"legenda com CTA e até 5 hashtags"}`,{json:true,label:'Montando o roteiro'});
+  const v=await ai(`Monte o roteiro de um carrossel de 7 slides para o Instagram da Bia Sobrinho (${ARROBA}) sobre: "${p.titulo}".${ideia?.gancho?` Gancho: "${ideia.gancho}".`:''}${ideia?.angulo||ideia?.desenvolvimento?` Ângulo: ${ideia.angulo||ideia.desenvolvimento}.`:''}${(ideia?.cenas||[]).length?` Sugestão de sequência: ${ideia.cenas.join(' | ')}.`:''}
+Use os layouts do carrossel dela, de preferência nesta ordem: capa, lista, cartao, numerada, faixa, frase, cta (o primeiro é sempre capa e o último é sempre cta). Escreva em minúsculas, frases curtas, papo de amiga com visão de negócio. Títulos com no máximo 8 palavras. Não invente números nem resultados.
+Responda só com JSON: {"fala":"mensagem curta sua para ela","slides":[${RJSON}],"legenda":"legenda com CTA e até 5 hashtags"}`,{json:true,label:'Montando o roteiro'});
   const q=get('posts',id);if(!q)return;
-  if(v&&Array.isArray(v.slides)&&v.slides.length){const est=['cheia','papel','janela','liso','polaroid','pb','papel'],bgs=['ameixa','osso','rosa','ferr','ameixa','cafe','mel'];const sl=v.slides.slice(0,10).map((x,i)=>base({texto:String(x.texto||''),apoio:String(x.apoio||''),estilo:i===0?q.slides[0]?.estilo||'cheia':est[i%7],bg:i===0?q.slides[0]?.bg||'ameixa':bgs[i%7],y:i%2?.42:.62}));fotosSeq(sl);
+  if(v&&Array.isArray(v.slides)&&v.slides.length){const sl=v.slides.slice(0,10).map((x,i)=>{const s=sIn(x,q.slides[i]);if(!x.layout)s.layout=SEQ[i%SEQ.length];return s});fotosSeq(sl);
     setPost({...q,slides:sl,legenda:String(v.legenda||q.legenda||''),status:'Roteirizado',chat:[...(q.chat||[]),{r:'a',t:String(v.fala||'roteiro pronto! lê com calma e, quando gostar, clica em “aprovar roteiro”.')}]},'Roteiro feito pela IA')}
 }
 async function enviar(t){
@@ -131,15 +102,15 @@ async function enviar(t){
   const chat=[...(p.chat||[]),{r:'u',t}];
   if(!aiOn()){setPost({...p,chat:[...chat,{r:'a',t:'a IA está desligada (configure a chave em Configurações). dá pra mudar tudo à mão: aba roteiro ou o lápis em cada slide.'}]});return}
   setPost({...p,chat});
-  const v=await ai(`Estamos editando um carrossel da Bia Sobrinho sobre "${p.titulo}". Slides atuais (JSON): ${JSON.stringify(p.slides.map(s=>({texto:s.texto,apoio:s.apoio})))}. Legenda atual: ${JSON.stringify(p.legenda||'')}. Conversa recente: ${chat.slice(-8).map(m=>(m.r==='u'?'ela':'você')+': '+m.t).join(' | ')}.
-Faça a mudança que ela pediu por último e mantenha o resto igual. Texto dos slides em minúsculas, *uma palavra* entre asteriscos para destaque, linhas separadas por \\n.
-Responda só com JSON: {"fala":"resposta curta sua","slides":[{"texto":"...","apoio":"..."}],"legenda":"..."}`,{json:true,label:'Ajustando o post'});
+  const v=await ai(`Estamos editando um carrossel da Bia Sobrinho sobre "${p.titulo}". Slides atuais (JSON): ${JSON.stringify(p.slides.map(sOut))}. Legenda atual: ${JSON.stringify(p.legenda||'')}. Conversa recente: ${chat.slice(-8).map(m=>(m.r==='u'?'ela':'você')+': '+m.t).join(' | ')}.
+Faça a mudança que ela pediu por último e mantenha o resto igual, inclusive o layout de cada slide. Texto em minúsculas, *palavra* em destaque, ~palavra~ riscada, \\n quebra linha.
+Responda só com JSON: {"fala":"resposta curta sua","slides":[${RJSON}],"legenda":"..."}`,{json:true,label:'Ajustando o post'});
   const q=get('posts',p.id);if(!q)return;
-  if(v&&Array.isArray(v.slides)&&v.slides.length)setPost({...q,slides:v.slides.slice(0,10).map((x,i)=>Object.assign(base(q.slides[i]||{estilo:'liso',bg:'ameixa'}),{texto:String(x.texto||''),apoio:String(x.apoio||'')})),legenda:v.legenda!=null?String(v.legenda):q.legenda,chat:[...(q.chat||[]),{r:'a',t:String(v.fala||'feito!')}]},'Ajuste pela conversa');
+  if(v&&Array.isArray(v.slides)&&v.slides.length){const sl=v.slides.slice(0,10).map((x,i)=>sIn(x,q.slides[i]));fotosSeq(sl);setPost({...q,slides:sl,legenda:v.legenda!=null?String(v.legenda):q.legenda,chat:[...(q.chat||[]),{r:'a',t:String(v.fala||'feito!')}]},'Ajuste pela conversa')}
   else setPost({...q,chat:[...(q.chat||[]),{r:'a',t:'não consegui agora. tenta de novo daqui a pouco.'}]});
 }
 export function viewPost(arg){
-  curId=arg&&get('posts',arg)?arg:null;const p=curPost();
+  curId=arg&&get('posts',arg)?arg:null;const p=curPost();if(p&&migraPost(p))persist();
   const tabs=[['roteiro','roteiro'],['carrossel','carrossel'],['legenda','legenda'],['fotos','fotos']];
   if(!p){
     const abertos=list('posts').filter(x=>Array.isArray(x.slides)&&x.status!=='Publicado'&&x.status!=='Cancelado').sort((a,b)=>(b.upd||0)-(a.upd||0));
@@ -150,7 +121,7 @@ export function viewPost(arg){
   }
   const chips=p.aprovado?`<div class="chips">${['deixa a capa mais curta','mais emoji','sem emoji','tom mais direto'].map(q=>`<button class="btn sm" data-a="pChip" data-q="${q}">${q}</button>`).join('')}</div>`:'';
   let body='';
-  if(tab==='roteiro')body=`<div class="rot">${p.slides.map((s,i)=>`<div class="r"><b>${i+1}</b><div><textarea rows="2" data-rt="${i}" aria-label="Texto do slide ${i+1}">${esc(s.texto)}</textarea><input data-ra="${i}" value="${esc(s.apoio)}" placeholder="texto de apoio" aria-label="Apoio do slide ${i+1}"></div></div>`).join('')}</div><p class="small muted">uma linha aqui é uma linha no slide. *palavra* entre asteriscos fica em destaque.</p>${p.aprovado?'':`<button class="btn pri" data-a="pAprovarRot">aprovar roteiro</button>`}`;
+  if(tab==='roteiro')body=`<div class="rot">${p.slides.map((s,i)=>`<div class="r"><b>${i+1}</b><div><span class="small muted">${esc(LAY[s.layout]?.n||'')}</span><textarea rows="2" data-rt="${i}" aria-label="Título do slide ${i+1}">${esc(s.titulo)}</textarea><input data-ra="${i}" value="${esc(s.texto)}" placeholder="texto de apoio" aria-label="Texto do slide ${i+1}"></div></div>`).join('')}</div><p class="small muted">uma linha aqui é uma linha no slide. *palavra* fica em itálico de destaque e ~palavra~ sai riscada. o resto (chips, selos, itens) você muda clicando no slide, na aba carrossel.</p>${p.aprovado?'':`<button class="btn pri" data-a="pAprovarRot">aprovar roteiro</button>`}`;
   else if(tab==='carrossel')body=`<div class="slides">${p.slides.map((s,i)=>`<button class="sl" data-a="pEdit" data-i="${i}" aria-label="Editar slide ${i+1}"><span data-sl="${i}"></span><span class="pen">${ic('pen',16)}</span></button>`).join('')}</div>`;
   else if(tab==='legenda')body=`<textarea id="legTa" rows="10" aria-label="Legenda">${esc(p.legenda||'')}</textarea><div class="acts"><button class="btn sm" data-a="pCopLeg">copiar legenda</button><span class="small muted" id="legN">${(p.legenda||'').length} de 2.200 caracteres</span></div>`;
   else body=fotosHtml();
@@ -158,68 +129,74 @@ export function viewPost(arg){
   `<div class="pcriar"><section class="card pchat"><div class="msgs" id="msgs">${(p.chat||[]).map(m=>`<div class="m ${m.r==='u'?'u':'a'}">${esc(m.t)}</div>`).join('')}${chips}</div><form class="chatin" data-chat><input id="chatIn" placeholder="o que você quer mudar?" aria-label="Mensagem" autocomplete="off"><button class="btn pri icon" aria-label="Enviar">${ic('arrow',18)}</button></form></section>
   <section class="card"><div class="ptop"><div class="ptabs">${tabs.map(([v,l])=>`<button class="btn" data-a="pTab" data-v="${v}" aria-pressed="${tab===v}">${l}</button>`).join('')}</div><div class="acts" style="margin:0"><button class="btn sm" data-a="pAddSlide">${ic('plus',14)} slide</button><button class="btn sm pri" data-a="pBaixar">baixar tudo</button></div></div>${body}</section></div>`;
 }
-function fotosHtml(){return`<label class="drop" for="fotoIn"><b>solte suas fotos aqui</b> ou clique para escolher<br><span class="small muted">ficam só neste aparelho e entram nos slides automaticamente</span></label><input type="file" id="fotoIn" accept="image/*" multiple hidden><div class="fotos">${FOTOS.map(f=>`<div class="ft"><img src="${f.src}" alt="foto"><button class="btn icon sm" data-a="pFotoDel" data-id="${f.id}" aria-label="Apagar foto">${ic('x',14)}</button></div>`).join('')}</div>${FOTOS.length?'':'<p class="small muted">Sem foto, os slides saem com fundo listrado ou xadrez nas cores da marca.</p>'}`}
+function fotosHtml(){return`<label class="drop" for="fotoIn"><b>solte suas fotos aqui</b> ou clique para escolher<br><span class="small muted">ficam só neste aparelho e entram nos slides automaticamente</span></label><input type="file" id="fotoIn" accept="image/*" multiple hidden><div class="fotos">${FOTOS.map(f=>`<div class="ft"><img src="${f.src}" alt="foto"><button class="btn icon sm" data-a="pFotoDel" data-id="${f.id}" aria-label="Apagar foto">${ic('x',14)}</button></div>`).join('')}</div>${FOTOS.length?'':'<p class="small muted">Sem foto, o slide mostra o espaço marcado “sua foto” até você escolher uma.</p>'}`}
 function bindPost(){
   const f=document.querySelector('[data-chat]');if(f)f.onsubmit=e=>{e.preventDefault();const t=$('chatIn').value.trim();if(!t)return;$('chatIn').value='';enviar(t)};
   const ms=$('msgs');if(ms)ms.scrollTop=ms.scrollHeight;
   const p=curPost();
-  document.querySelectorAll('[data-rt],[data-ra]').forEach(el=>el.oninput=()=>{const q=curPost();if(!q)return;const i=+(el.dataset.rt??el.dataset.ra);q.slides[i][el.dataset.rt!=null?'texto':'apoio']=el.value;q.upd=Date.now();persist()});
+  document.querySelectorAll('[data-rt],[data-ra]').forEach(el=>el.oninput=()=>{const q=curPost();if(!q)return;const i=+(el.dataset.rt??el.dataset.ra);q.slides[i][el.dataset.rt!=null?'titulo':'texto']=el.value;q.upd=Date.now();persist()});
   const lt=$('legTa');if(lt)lt.oninput=()=>{const q=curPost();q.legenda=lt.value;q.upd=Date.now();persist();$('legN').textContent=lt.value.length+' de 2.200 caracteres'};
   const fi=$('fotoIn');if(fi){fi.onchange=()=>{addFotos([...fi.files]);fi.value=''};const dz=document.querySelector('.drop');dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();addFotos([...e.dataTransfer.files])}}
-  const need=!fotosOk||!document.fonts.check('900 20px "Sofia Sans Condensed"');
-  const mount=()=>{if(p)document.querySelectorAll('[data-sl]').forEach(el=>{const s=p.slides[+el.dataset.sl];if(s&&!el.firstChild)el.appendChild(mini(s))});document.querySelectorAll('[data-mini]').forEach(el=>{const x=get('posts',el.dataset.mini);if(x&&x.slides?.[0]&&!el.firstChild)el.appendChild(mini(x.slides[0]))});if(tab==='fotos'&&need&&p)rerender()};
+  const need=!fotosOk||!fontsOk();
+  const mount=()=>{if(p)document.querySelectorAll('[data-sl]').forEach(el=>{const j=+el.dataset.sl,s=p.slides[j];if(s&&!el.firstChild)el.appendChild(mini(s,j,p.slides.length))});document.querySelectorAll('[data-mini]').forEach(el=>{const x=get('posts',el.dataset.mini);if(x&&x.slides?.[0]&&!el.firstChild){migraPost(x);el.appendChild(mini(x.slides[0],0,x.slides.length))}});if(tab==='fotos'&&need&&p)rerender()};
   if(need)loadFonts().then(fotosLoad).then(mount);else mount();
 }
 async function baixarTudo(){const p=curPost();if(!p)return;await loadFonts();await fotosLoad();const slug=norm(p.titulo).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'post';
-  for(let i=0;i<p.slides.length;i++){const c=mini(p.slides[i]);const b=await new Promise(r=>c.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${slug}-${i+1}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);await new Promise(r=>setTimeout(r,250))}
+  for(let i=0;i<p.slides.length;i++){const c=mini(p.slides[i],i,p.slides.length);const b=await new Promise(r=>c.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${slug}-${i+1}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);await new Promise(r=>setTimeout(r,250))}
   toast(pl(p.slides.length,'slide baixado','slides baixados')+'.')}
 
-/* ---------- editor de slide ---------- */
-let dlg=null,ei=0,hist=[],orig=null,drag=null,box=null;
+/* ---------- editor de slide: layout do post "Sobre mim", cor de fundo da marca, textos e fotos ---------- */
+let dlg=null,ei=0,hist=[],orig=null,slot=0;
+const BGS=['ameixa','osso','oliva','ferr','cafe'];
 function ensureDlg(){if(dlg)return;document.body.insertAdjacentHTML('beforeend',`<dialog id="edDlg" class="eddlg" aria-labelledby="edTtl"><div class="ed"><div class="stage"><canvas id="edCv" width="${W}" height="${H}" aria-label="Slide em edição"></canvas></div><div class="pn">
   <div class="edh"><h2 id="edTtl">slide 1</h2><div class="acts" style="margin:0"><button class="btn icon" id="edPrev" aria-label="Slide anterior">‹</button><span class="small" id="edPos"></span><button class="btn icon" id="edNext" aria-label="Próximo slide">›</button></div></div>
-  <label class="fl" for="edTxt">texto</label><textarea id="edTxt" rows="3"></textarea><p class="small muted">*palavra* fica em destaque. arraste o texto no slide.</p>
-  <label class="fl" for="edApoio">texto de apoio</label><input id="edApoio">
-  <label class="fl" for="edSize">tamanho da letra <span id="edSizeV"></span></label><input type="range" id="edSize" min="50" max="170" step="5">
-  <span class="fl">visual</span><div class="cseg" id="edEstilo"></div><span class="fl">fonte</span><div class="cseg" id="edFonte"></div>
-  <span class="fl">cor do texto</span><div class="csw" id="edCor"></div><span class="fl">cor do destaque</span><div class="csw" id="edHl"></div>
-  <span class="fl">fundo do texto</span><div class="cseg" id="edFundo"></div><span class="fl">cor do fundo</span><div class="csw" id="edBg"></div>
-  <span class="fl">foto</span><div class="thumbs" id="edFotos"></div><label class="fl" for="edZoom">aproximar foto</label><input type="range" id="edZoom" min="100" max="200" step="5">
+  <span class="fl">layout</span><div class="cseg" id="edLay"></div>
+  <span class="fl">cor do fundo</span><div class="csw" id="edBg"></div>
+  <div id="edFields"></div><p class="small muted">*palavra* fica em itálico de destaque e ~palavra~ sai riscada.</p>
+  <div id="edFotoBox"><span class="fl">fotos</span><div class="cseg" id="edSlots"></div><div class="thumbs" id="edFotos"></div>
+  <label class="fl" for="edZoom">aproximar foto</label><input type="range" id="edZoom" min="100" max="200" step="5">
+  <label class="fl" for="edFy">posição da foto (em cima ↔ embaixo)</label><input type="range" id="edFy" min="0" max="100" step="5"></div>
   <div class="foot"><button class="btn icon" id="edUndo" aria-label="Desfazer">↶</button><button class="btn" id="edOrig">voltar ao original</button><button class="btn" id="edDown">baixar slide</button><button class="btn danger" id="edDel">apagar</button><button class="btn pri" id="edOk">pronto</button></div>
   <input type="file" id="edFile" accept="image/*" multiple hidden></div></div></dialog>`);
   dlg=$('edDlg');
   const cur=()=>curPost().slides[ei];
   const push=()=>{hist.push(JSON.stringify(cur()));if(hist.length>60)hist.shift();$('edUndo').disabled=false};
   const keep=()=>{const p=curPost();p.upd=Date.now();persist()};
-  dlg.querySelector('.pn').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;let v=b.dataset.v||null;if(k==='addfoto'){$('edFile').click();return}push();if(k==='foto'&&v&&cur().estilo==='liso')cur().estilo='cheia';if(k==='size')v=+v;cur()[k]=v;keep();fillEd();redraw()});
+  dlg.querySelector('.pn').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v||'';if(k==='addfoto'){$('edFile').click();return}
+    if(k==='slot'){slot=+v;fillEd();return}
+    push();const s=cur();
+    if(k==='layout'){s.layout=v;s.bg=null;fotosSeq([s])}
+    else if(k==='bg')s.bg=v||null;
+    else if(k==='foto'){s.fotos=Array.isArray(s.fotos)?s.fotos:[];s.fotos[slot]=v||null}
+    keep();fillEd(true);redraw()});
+  dlg.querySelector('#edFields').addEventListener('focusin',e=>{if(e.target.matches('[data-f]'))push()});
+  dlg.querySelector('#edFields').addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(!el)return;const f=el.dataset.f;cur()[f]=f==='itens'?el.value.split('\n').map(x=>x.trim()).filter(Boolean):el.value;keep();redraw()});
   $('edFile').onchange=()=>{addFotos([...$('edFile').files]);$('edFile').value=''};
-  for(const [id,k] of [['edTxt','texto'],['edApoio','apoio']]){$(id).addEventListener('focus',push);$(id).oninput=()=>{cur()[k]=$(id).value;keep();redraw()}}
-  for(const [id,k] of [['edSize','size'],['edZoom','zoom']]){$(id).addEventListener('pointerdown',push);$(id).addEventListener('keydown',push);$(id).oninput=()=>{cur()[k]=+$(id).value;$('edSizeV').textContent=cur().size+'%';keep();redraw()}}
-  $('edUndo').onclick=()=>{const h=hist.pop();if(h){curPost().slides[ei]=JSON.parse(h);keep();fillEd();redraw()}};
-  $('edOrig').onclick=()=>{push();curPost().slides[ei]=JSON.parse(orig);keep();fillEd();redraw()};
+  for(const [id,k] of [['edZoom','zoom'],['edFy','fy']]){$(id).addEventListener('pointerdown',push);$(id).addEventListener('keydown',push);$(id).oninput=()=>{cur()[k]=+$(id).value;keep();redraw()}}
+  $('edUndo').onclick=()=>{const h=hist.pop();if(h){curPost().slides[ei]=JSON.parse(h);keep();fillEd(true);redraw()}};
+  $('edOrig').onclick=()=>{push();curPost().slides[ei]=JSON.parse(orig);keep();fillEd(true);redraw()};
   $('edDel').onclick=()=>{const p=curPost();if(p.slides.length<2){toast('O post precisa de pelo menos um slide.');return}const [rm]=p.slides.splice(ei,1);const at=ei;keep();dlg.close();toast('Slide apagado.',()=>{p.slides.splice(at,0,rm);keep();rerender()})};
-  $('edDown').onclick=async()=>{const c=mini(cur());const b=await new Promise(r=>c.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`slide-${ei+1}.png`;document.body.appendChild(a);a.click();a.remove()};
+  $('edDown').onclick=async()=>{const p=curPost();const c=mini(cur(),ei,p.slides.length);const b=await new Promise(r=>c.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`slide-${ei+1}.png`;document.body.appendChild(a);a.click();a.remove()};
   $('edOk').onclick=()=>dlg.close();
   dlg.addEventListener('close',()=>{document.body.classList.remove('lock');rerender()});
-  const mv=d=>{const n=ei+d;if(n<0||n>=curPost().slides.length)return;ei=n;orig=JSON.stringify(cur());hist=[];fillEd();redraw()};
+  const mv=d=>{const n=ei+d;if(n<0||n>=curPost().slides.length)return;ei=n;slot=0;orig=JSON.stringify(cur());hist=[];fillEd(true);redraw()};
   $('edPrev').onclick=()=>mv(-1);$('edNext').onclick=()=>mv(1);
   dlg.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft')mv(-1);if(e.key==='ArrowRight')mv(1)});
-  const cv=$('edCv'),pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
-  cv.addEventListener('pointerdown',e=>{const p=pt(e);if(box&&p.x>=box.x&&p.x<=box.x+box.w&&p.y>=box.y&&p.y<=box.y+box.h){push();drag={dx:p.x-box.x-24,dy:p.y-box.y-18};cv.setPointerCapture(e.pointerId)}});
-  cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),s=cur();s.x=Math.max(0,Math.min(1,(p.x-drag.dx)/W));s.y=Math.max(0,Math.min(1,(p.y-drag.dy)/H));redraw()});
-  cv.addEventListener('pointerup',()=>{if(drag){drag=null;keep()}});
 }
-function fillEd(){const s=curPost().slides[ei],n=curPost().slides.length;$('edTtl').textContent='slide '+(ei+1);$('edPos').textContent=`${ei+1} de ${n}`;
-  if(document.activeElement!==$('edTxt'))$('edTxt').value=s.texto;if(document.activeElement!==$('edApoio'))$('edApoio').value=s.apoio;
-  $('edSize').value=s.size;$('edSizeV').textContent=s.size+'%';$('edZoom').value=s.zoom;
-  const seg=(k,o,st)=>Object.entries(o).map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${s[k]===v}"${st?` style="${st(v)}"`:''}>${l}</button>`).join('');
-  $('edEstilo').innerHTML=seg('estilo',ESTILOS);$('edFonte').innerHTML=seg('fonte',FN,v=>`font-family:${FONTES[v][1]};font-weight:${FONTES[v][0]}`);$('edFundo').innerHTML=seg('fundo',FUNDOS);
-  const sw=(k,auto)=>(auto?`<button type="button" data-k="${k}" data-v="" aria-pressed="${!s[k]}" aria-label="automática" title="automática" class="auto"></button>`:'')+CORES.map(c=>`<button type="button" data-k="${k}" data-v="${c}" aria-pressed="${s[k]===c}" aria-label="${CORN[c]}" title="${CORN[c]}" style="background:${COR[c]}"></button>`).join('');
-  $('edCor').innerHTML=sw('cor',1);$('edHl').innerHTML=sw('hl',1);$('edBg').innerHTML=sw('bg');
-  $('edFotos').innerHTML=`<button type="button" data-k="foto" data-v="" aria-pressed="${!s.foto}" aria-label="sem foto">sem</button>`+FOTOS.map(f=>`<button type="button" data-k="foto" data-v="${f.id}" aria-pressed="${s.foto===f.id}" aria-label="foto"><img src="${f.src}" alt=""></button>`).join('')+`<button type="button" data-k="addfoto" aria-label="adicionar foto">+</button>`;
+function fillEd(fields){const p=curPost(),s=p.slides[ei],n=p.slides.length,L=LAY[s.layout]||LAY.capa;$('edTtl').textContent='slide '+(ei+1);$('edPos').textContent=`${ei+1} de ${n}`;
+  $('edLay').innerHTML=Object.entries(LAY).map(([k,l])=>`<button type="button" data-k="layout" data-v="${k}" aria-pressed="${s.layout===k}">${esc(l.n)}</button>`).join('');
+  const auto=L.bg==='foto'?'foto':CORN[L.bg];
+  $('edBg').innerHTML=`<button type="button" data-k="bg" data-v="" aria-pressed="${!s.bg}" aria-label="do layout (${auto})" title="do layout (${auto})" class="auto"></button>`+BGS.map(c=>`<button type="button" data-k="bg" data-v="${c}" aria-pressed="${s.bg===c}" aria-label="${CORN[c]}" title="${CORN[c]}" style="background:${COR[c]}"></button>`).join('');
+  if(fields||!$('edFields').childElementCount||$('edFields').dataset.lay!==s.layout+ei){$('edFields').dataset.lay=s.layout+ei;
+    $('edFields').innerHTML=Object.entries(L.f).map(([f,lb])=>{const id='edF_'+f,v=f==='itens'?(s.itens||[]).join('\n'):String(s[f]||'');const big=f==='titulo'||f==='itens'||(f==='texto'&&s.layout==='cartao');
+      return`<label class="fl" for="${id}">${esc(lb)}</label>${big?`<textarea id="${id}" data-f="${f}" rows="${f==='itens'?4:3}">${esc(v)}</textarea>`:`<input id="${id}" data-f="${f}" value="${esc(v)}">`}`}).join('')}
+  const nf=L.fotos;$('edFotoBox').hidden=!nf;if(slot>=nf)slot=0;const fs=s.fotos||[];
+  $('edSlots').innerHTML=nf>1?Array.from({length:nf},(_,j)=>`<button type="button" data-k="slot" data-v="${j}" aria-pressed="${slot===j}">foto ${j+1}</button>`).join(''):'';
+  $('edFotos').innerHTML=`<button type="button" data-k="foto" data-v="" aria-pressed="${!fs[slot]}" aria-label="sem foto">sem</button>`+FOTOS.map(f=>`<button type="button" data-k="foto" data-v="${f.id}" aria-pressed="${fs[slot]===f.id}" aria-label="foto"><img src="${f.src}" alt=""></button>`).join('')+`<button type="button" data-k="addfoto" aria-label="adicionar foto">+</button>`;
+  $('edZoom').value=s.zoom||100;$('edFy').value=s.fy??35;
   $('edUndo').disabled=!hist.length;$('edPrev').disabled=ei===0;$('edNext').disabled=ei===n-1}
-function redraw(){box=draw($('edCv').getContext('2d'),curPost().slides[ei],{sel:true})}
-async function abrir(i){await loadFonts();await fotosLoad();ensureDlg();ei=i;orig=JSON.stringify(curPost().slides[i]);hist=[];fillEd();dlg.showModal();document.body.classList.add('lock');redraw()}
+function redraw(){const p=curPost();draw($('edCv').getContext('2d'),p.slides[ei],{i:ei,n:p.slides.length,img:imgFn})}
+async function abrir(i){await loadFonts();await fotosLoad();ensureDlg();ei=i;slot=0;orig=JSON.stringify(curPost().slides[i]);hist=[];fillEd(true);dlg.showModal();document.body.classList.add('lock');redraw()}
 
 /* ---------- ações ---------- */
 Object.assign(A,{
@@ -232,9 +209,9 @@ Object.assign(A,{
   pChip:el=>enviar(el.dataset.q),
   pAprovarRot:()=>{const p=curPost();tab='carrossel';setPost({...p,aprovado:true,status:p.status==='Ideia'?'Roteirizado':p.status,chat:[...(p.chat||[]),{r:'u',t:'aprovei o roteiro ✓'},{r:'a',t:`seu carrossel tá pronto, ${pl(p.slides.length,'slide','slides')}. clica num slide pra editar.`}]},'Roteiro aprovado')},
   pEdit:el=>abrir(+el.dataset.i),
-  pAddSlide:()=>{const p=curPost();if(!p)return;p.slides.push(base({texto:'novo *slide*',estilo:'liso',bg:'osso'}));p.upd=Date.now();persist();tab='carrossel';rerender();abrir(p.slides.length-1)},
+  pAddSlide:()=>{const p=curPost();if(!p)return;p.slides.push(base({layout:'frase',kicker:'novo slide',titulo:'novo *slide*'}));p.upd=Date.now();persist();tab='carrossel';rerender();abrir(p.slides.length-1)},
   pBaixar:()=>baixarTudo(),
   pCopLeg:()=>copyText(curPost()?.legenda||''),
-  pFotoDel:async el=>{const id=el.dataset.id;await fotoDel(id);for(const p of list('posts'))if(Array.isArray(p.slides))for(const s of p.slides)if(s.foto===id)s.foto=null;persist();rerender()},
+  pFotoDel:async el=>{const id=el.dataset.id;await fotoDel(id);for(const p of list('posts'))if(Array.isArray(p.slides))for(const s of p.slides)if(Array.isArray(s.fotos))s.fotos=s.fotos.map(f=>f===id?null:f);persist();rerender()},
 });
 Object.assign(binders,{pauta:bindPauta,post:bindPost});
